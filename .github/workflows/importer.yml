@@ -18,6 +18,8 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements-dev.txt
+      - run: black --check .
+      - run: pylint *.py
       - run: pytest --cov=. --cov-report=term-missing --cov-fail-under=80
 
   build:

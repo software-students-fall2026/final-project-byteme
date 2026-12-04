@@ -9,6 +9,7 @@ from pymongo import MongoClient, ReplaceOne
 from clean import clean_recipe
 from validate import check_data_dir
 
+
 def read_rows(path):
     """Yield the rows of a CSV file as dictionaries."""
     with open(path, newline="", encoding="utf-8") as file:

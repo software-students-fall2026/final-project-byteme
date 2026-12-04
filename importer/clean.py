@@ -1,6 +1,7 @@
 """Cleaning rules for the Food.com recipe data."""
 
 import ast
+from nutrition import parse_nutrition
 
 MAX_MINUTES = 24 * 60
 
@@ -79,4 +80,5 @@ def clean_recipe(row):
         "ingredients_normalized": normalized,
         "steps": steps,
         "description": (row.get("description") or "").strip(),
+        "nutrition": parse_nutrition(parse_list(row.get("nutrition", ""))),
     }

@@ -1,0 +1,6 @@
+id,name,minutes,tags,ingredients,steps,description
+1,simple pancakes,20,"['breakfast']","['eggs', 'milk', 'flour', 'butter']","['mix everything', 'cook in a pan']",Quick pancakes.
+2,tomato omelette,10,"['breakfast']","['eggs', 'tomatoes', 'salt', 'olive oil']","['beat the eggs', 'fry with tomatoes']",Easy omelette.
+3,garlic pasta,25,"['dinner']","['pasta', 'garlic cloves', 'olive oil', 'salt']","['boil pasta', 'toss with garlic and oil']",Simple pasta.
+4,fruit salad,15,"['snack']","['bananas', 'apples', 'honey']","['chop the fruit', 'add honey']",Fresh salad.
+5,grilled cheese,10,"['lunch']","['bread', 'cheese', 'butter']","['butter the bread', 'grill with cheese']",Classic sandwich.

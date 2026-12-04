@@ -1,0 +1,29 @@
+services:
+  mongo:
+    image: mongo:7
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  importer:
+    build: ./importer
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      MONGO_URI: mongodb://mongo:27017
+      MONGO_DB: ${MONGO_DB:-recipes_app}
+      DATA_DIR: /data
+      MIN_RATINGS: ${MIN_RATINGS:-1}
+      RECIPE_LIMIT: ${RECIPE_LIMIT:-5000}
+    volumes:
+      - ${RECIPE_DATA_DIR:-./importer/sample_data}:/data:ro
+
+volumes:
+  mongo-data:

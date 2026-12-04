@@ -1,6 +1,7 @@
 """Cleaning rules for the Food.com recipe data."""
 
 import ast
+from nutrition import parse_nutrition
 
 MAX_MINUTES = 24 * 60
 
@@ -19,19 +20,15 @@ ALIASES = {"garlic clove": "garlic", "all-purpose flour": "flour"}
 
 def singular(word):
     """Return the singular form of an English ingredient word."""
-    if word in KEEP:
-        return word
     if word in IRREGULAR:
         return IRREGULAR[word]
-    if len(word) <= 3:
+    if word in KEEP or len(word) <= 3:
         return word
     if word.endswith("ies"):
         return word[:-3] + "y"
     if word.endswith(("oes", "ches", "shes", "sses")):
         return word[:-2]
-    if word.endswith(("ss", "us", "is")):
-        return word
-    if word.endswith("s"):
+    if word.endswith("s") and not word.endswith(("ss", "us", "is")):
         return word[:-1]
     return word
 
@@ -79,4 +76,5 @@ def clean_recipe(row):
         "ingredients_normalized": normalized,
         "steps": steps,
         "description": (row.get("description") or "").strip(),
+        "nutrition": parse_nutrition(parse_list(row.get("nutrition", ""))),
     }

@@ -7,7 +7,7 @@ from pathlib import Path
 from pymongo import MongoClient, ReplaceOne
 
 from clean import clean_recipe
-
+from validate import check_data_dir
 
 def read_rows(path):
     """Yield the rows of a CSV file as dictionaries."""
@@ -60,6 +60,7 @@ def save_recipes(collection, recipes):
 def run():
     """Run the import using settings from environment variables."""
     data_dir = Path(os.getenv("DATA_DIR", "sample_data"))
+    check_data_dir(data_dir)
     ratings = load_ratings(read_rows(data_dir / "RAW_interactions.csv"))
     recipes = select_recipes(
         read_rows(data_dir / "RAW_recipes.csv"),

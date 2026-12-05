@@ -2,6 +2,8 @@
 
 import os
 
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, HTTPException
 from pymongo import MongoClient
 
@@ -9,6 +11,7 @@ from pydantic import BaseModel, Field
 
 from app.normalize import normalize_list
 from app.ranking import rank_recipes
+from app.shopping import create_shopping_list
 
 MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017")
 MONGO_DB = os.getenv("MONGO_DB", "recipes_app")
@@ -16,7 +19,19 @@ MONGO_DB = os.getenv("MONGO_DB", "recipes_app")
 client = MongoClient(MONGO_URI)
 recipes = client[MONGO_DB]["recipes"]
 
-app = FastAPI(title="Recipe Recommender")
+def create_indexes(collection):
+    """Create indexes used by the recommendation filters."""
+    collection.create_index("minutes")
+    collection.create_index("avg_rating")
+
+
+@asynccontextmanager
+async def lifespan(_app):
+    """Run setup when the API starts."""
+    create_indexes(collection=recipes)
+    yield
+
+app = FastAPI(title="Recipe Recommender", lifespan=lifespan)
 
 
 class RecommendRequest(BaseModel):
@@ -26,6 +41,13 @@ class RecommendRequest(BaseModel):
     max_minutes: int | None = Field(None, gt=0)
     min_rating: float | None = Field(None, ge=0, le=5)
     limit: int = Field(10, ge=1, le=50)
+
+
+class ShoppingListRequest(BaseModel):
+    """What the user sends to /shopping-list."""
+
+    recipe_ids: list[int] = Field(min_length=1, max_length=20)
+    have: list[str] = []
 
 
 @app.get("/health")
@@ -67,3 +89,28 @@ def recommend(request: RecommendRequest):
     options = list(recipes.find(query, fields))
     results = rank_recipes(options, user_ingredients, request.limit)
     return {"ingredients": user_ingredients, "count": len(results), "results": results}
+
+
+@app.post("/shopping-list")
+def shopping_list(request: ShoppingListRequest):
+    """Get a shopping list of missing ingredients for the recommended recipes."""
+    recipe_ids = set(request.recipe_ids)
+    fields = {
+        "_id": 0,
+        "recipe_id": 1,
+        "name": 1,
+        "minutes": 1,
+        "avg_rating": 1,
+        "ingredients_normalized": 1,
+    }
+    found = list(recipes.find({"recipe_id": {"$in": list(recipe_ids)}}, fields))
+    found_ids = {r["recipe_id"] for r in found}
+    missing_ids = sorted(recipe_ids - found_ids)
+    if missing_ids:
+        raise HTTPException(
+            status_code=404, detail=f"Recipes with IDs {missing_ids} not found"
+        )
+
+    have = normalize_list(request.have)
+    items = create_shopping_list(found, have)
+    return {"recipe_count": len(found), "items": items}

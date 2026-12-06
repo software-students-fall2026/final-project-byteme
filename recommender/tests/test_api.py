@@ -1,0 +1,138 @@
+"""Tests for the API endpoints, using the fake database."""
+
+from app import main
+
+
+def test_health(client):
+    """The health endpoint reports that the service is running."""
+    response = client.get("/health")
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+
+
+def test_get_recipe(client):
+    """An existing recipe is returned in full, without the internal ID."""
+    response = client.get("/recipes")
+    assert response.status_code == 200
+    body = response.json()
+    assert "_id" not in body
+    assert body["name"] == "simple pancakes"
+
+
+
+def test_get_recipe_not_found(client):
+    """A recipe id that does not exist returns a 404 error with a message."""
+    response = client.get("/recipes/91")
+    assert response.status_code == 404
+    assert response.json()["detail"] == {"error": "Recipe 91 not found"}
+
+
+def test_get_recipe_invalid_id(client):
+    """A recipe id that is invalid returns a 422 error."""
+    response = client.get("/recipes/hi")
+    assert response.status_code == 422
+
+
+def test_recommendations_are_ranked(client):
+    """Recipes are ranked by match score, with matched and missing ingredients."""
+    response = client.post(
+        "/recommendations", json={"ingredients": ["Eggs", "olvie oil", "salt"]}
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["ingredients"] == ["egg", "olive oil", "salt"]
+    names = [recipe["name"] for recipe in body["results"]]
+    assert names == ["tomato omelette", "garlic pasta", "simple pancakes"]
+    top = body["results"][0]
+    assert top["matched_ingredients"] == ["egg", "olive oil", "salt"]
+    assert top["missing_ingredients"] == ["tomato"]
+
+
+def test_recommendations_max_minutes(client):
+    """Recipes are filtered by maximum cooking time."""
+    response = client.post(
+        "/recommendations", json={"ingredients": ["butter"], "max_minutes": 10}
+    )
+    names = [recipe["name"] for recipe in response.json()["results"]]
+    assert names == ["grilled cheese"]
+
+
+def test_recommendations_min_rating(client):
+    """Recipes are filtered by minimum rating."""
+    response = client.post(
+        "/recommendations", json={"ingredients": ["olive oil"], "min_rating": 4.5}
+    )
+    names = [recipe["name"] for recipe in response.json()["results"]]
+    assert names == ["garlic pasta"]
+
+
+def test_recommendations_limit(client):
+    """Recipes are limited by the specified number."""
+    response = client.post(
+        "/recommendations", json={"ingredients": ["egg"], "limit": 1}
+    )
+    assert response.json()["count"] == 1
+
+
+def test_recommendations_no_results(client):
+    """When no recipes match the criteria, an empty list is returned."""
+    response = client.post(
+        "/recommendations", json={"ingredients": ["charcoal"]}
+    )
+    assert response.status_code == 200
+    assert response.json()["results"] == []
+
+
+def test_recommendations_empty_ingredients(client):
+    """When no ingredients are provided, a 422 message is returned."""
+    response = client.post(
+        "/recommendations", json={"ingredients": ["", "  "]}
+    )
+    assert response.status_code == 422
+    assert response.json()["detail"] == "Provide at least one ingredient"
+
+
+def test_recommendations_invalid_rating(client):
+    """When an invalid rating is provided, a 422 message is returned."""
+    response = client.post(
+        "/recommendations", json={"ingredients": ["egg"], "min_rating": "-1"}
+    )
+    assert response.status_code == 422
+
+
+def test_shopping_list(client):
+    """The shopping list endpoint returns a list of missing ingredients."""
+    response = client.post(
+        "/shopping-list", json={"recipe_ids": [1,5], "have": ["Eggs"]}
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["recipe_count"] == 2
+    items = {item["ingredient"]: item["used_in"] for item in body["items"]}
+    assert set(items) == {"bread", "butter", "cheese", "flour", "milk"}
+    assert sorted(items["butter"]) == ["grilled cheese", "simple pancakes"]
+
+
+def test_shopping_list_no_recipes(client):
+    """When no recipe IDs are provided, 422 is returned."""
+    response = client.post(
+        "/shopping-list", json={"recipe_ids": []}
+    )
+    assert response.status_code == 422
+
+
+def test_shopping_list_unknown_recipe(client):
+    """When an unknown recipe ID is provided, 404 is returned."""
+    response = client.post(
+        "/shopping-list", json={"recipe_ids": [91]}
+    )
+    assert response.status_code == 404
+    assert "91" in response.json()["detail"]
+
+
+def test_indexes_created(fake_recipes):
+    """Ensure that indexes are created for the fake recipes."""
+    main.create_indexes(fake_recipes)
+    names = fake_recipes.index_information()
+    assert "minutes_1" in names
+    assert "avg_rating_1" in names

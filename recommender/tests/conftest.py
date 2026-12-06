@@ -1,0 +1,66 @@
+"""Shared test setup: a fake database filled with a few recipes."""
+
+import mongomock
+import pytest
+from fastapi.testclient import TestClient
+
+from app import main
+
+SAMPLE_RECIPES = [
+    {
+        "recipe_id": 1,
+        "name": "simple pancakes",
+        "minutes": 20,
+        "avg_rating": 5.0,
+        "ingredients_normalized": ["flour", "milk", "eggs", "butter"],
+        "steps": ["mix everything", "cook in a pan"],
+    },
+    {
+        "recipe_id": 2,
+        "name": "tomato omelette",
+        "minutes": 10,
+        "avg_rating": 4.0,
+        "ingredients_normalized": ["tomatoes", "eggs", "olive oil", "salt"],
+        "steps": ["beat the eggs", "fry with tomatoes"],
+    },
+    {
+        "recipe_id": 3,
+        "name": "garlic pasta",
+        "minutes": 25,
+        "avg_rating": 5.0,
+        "ingredients_normalized": ["garlic", "pasta", "olive oil", "salt"],
+        "steps": ["boil pasta", "toss with garlic and olive oil"],
+    },
+    {
+        "recipe_id": 4,
+        "name": "fruit salad",
+        "minutes": 15,
+        "avg_rating": 4.0,
+        "ingredients_normalized": ["apple", "banana", "honey"],
+        "steps": ["chop the fruit", "mix with honey"],
+    },
+    {
+        "recipe_id": 5,
+        "name": "grilled cheese",
+        "minutes": 10,
+        "avg_rating": 5.0,
+        "ingredients_normalized": ["bread", "butter", "cheese"],
+        "steps": ["butter the bread","grill with cheese"],
+    },
+]
+
+
+@pytest.fixture
+def fake_recipes(monkeypatch):
+    """Replace the real database with a fake one for testing."""
+    collection = mongomock.MongoClient().db.recipes
+    collection.insert_many(dict(recipe) for recipe in SAMPLE_RECIPES)
+    monkeypatch.setattr(main, "recipes", collection)
+    return collection
+
+
+@pytest.fixture
+def client(fake_recipes):
+    """Create a test client for the FastAPI app without a real server."""
+    with TestClient(main.app) as test_client:
+        yield test_client

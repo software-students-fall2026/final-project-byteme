@@ -25,5 +25,16 @@ services:
     volumes:
       - ${RECIPE_DATA_DIR:-./importer/sample_data}:/data:ro
 
+  recommender:
+    build: ./recommender
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      MONGO_URI: mongodb://mongo:27017
+      MONGO_DB: ${MONGO_DB:-recipes_app}
+    ports:
+      - "8000:8000"
+      
 volumes:
   mongo-data:

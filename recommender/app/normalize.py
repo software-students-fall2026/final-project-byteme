@@ -1,7 +1,5 @@
 """Ingredient normalization copied from the importer's clean.py."""
 
-MAX_MINUTES = 24 * 60
-
 KEEP = {"molasses", "grits", "swiss"}
 IRREGULAR = {
     "leaves": "leaf",

@@ -1,9 +1,13 @@
 """Score and sort recipes based on how well user ingredients match the recipe ingredients."""
 
 
-def score_recipe(recipe, have):
-    """Calculate a match score for a recipe based on user ingredients."""
-    recipe_ingredients = recipe["ingredients_normalized"]
+def score_recipe(recipe, have, ignore=frozenset()):
+    """Score a recipe, leaving out ignored ingredients the user did not list."""
+    recipe_ingredients = [
+        ingredient
+        for ingredient in recipe["ingredients_normalized"]
+        if ingredient in have or ingredient not in ignore
+    ]
     matched = [ingredient for ingredient in recipe_ingredients if ingredient in have]
     missing = [
         ingredient for ingredient in recipe_ingredients if ingredient not in have
@@ -21,10 +25,10 @@ def score_recipe(recipe, have):
     }
 
 
-def rank_recipes(recipes, user_ingredients, limit):
+def rank_recipes(recipes, user_ingredients, limit, ignore=frozenset()):
     """Score every recipe and return the top matches."""
     have = set(user_ingredients)
-    scored = [score_recipe(recipe, have) for recipe in recipes]
+    scored = [score_recipe(recipe, have, ignore) for recipe in recipes]
     scored.sort(
         key=lambda x: (
             -x["match_score"],

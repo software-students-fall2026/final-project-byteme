@@ -25,3 +25,9 @@ def test_empty_when_have_all_ingredients():
         RECIPES[:1], have=["butter", "egg", "flour", "milk"]
     )
     assert shopping_list == []
+
+
+def test_shopping_list_skips_ignored():
+    """Ignored ingredients are left off the shopping list."""
+    shopping_list = create_shopping_list(RECIPES[:1], have=["egg"], ignore={"butter"})
+    assert [item["ingredient"] for item in shopping_list] == ["flour", "milk"]

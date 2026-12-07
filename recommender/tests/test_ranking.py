@@ -46,3 +46,18 @@ def test_rank_respects_limit():
     recipes = [make_recipe(i, ["egg"]) for i in range(5)]
     ranked = rank_recipes(recipes, ["egg"], limit=2)
     assert len(ranked) == 2
+
+
+def test_score_ignores_pantry_staples():
+    """Ignored staples are left out of the score and the missing list."""
+    recipe = make_recipe(1, ["egg", "salt", "water"])
+    result = score_recipe(recipe, {"egg"}, ignore={"salt", "water"})
+    assert result["match_score"] == 1.0
+    assert result["missing_ingredients"] == []
+
+
+def test_listed_staple_still_matches():
+    """A staple the user listed still counts as matched."""
+    recipe = make_recipe(1, ["egg", "salt"])
+    result = score_recipe(recipe, {"egg", "salt"}, ignore={"salt"})
+    assert result["matched_ingredients"] == ["egg", "salt"]

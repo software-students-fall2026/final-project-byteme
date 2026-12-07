@@ -127,3 +127,34 @@ def test_indexes_created(fake_recipes):
     names = fake_recipes.index_information()
     assert "minutes_1" in names
     assert "avg_rating_1" in names
+
+
+def test_recommendations_assume_pantry(client):
+    """Salt is treated as owned by default."""
+    response = client.post(
+        "/recommendations", json={"ingredients": ["egg", "tomato", "olive oil"]}
+    )
+    top = response.json()["results"][0]
+    assert top["name"] == "tomato omelette"
+    assert top["match_score"] == 1.0
+    assert top["missing_ingredients"] == []
+
+
+def test_recommendations_without_pantry(client):
+    """Salt is listed as missing when pantry staples are not assumed."""
+    response = client.post(
+        "/recommendations",
+        json={"ingredients": ["egg", "tomato", "olive oil"], "assume_pantry": False},
+    )
+    top = response.json()["results"][0]
+    assert top["missing_ingredients"] == ["salt"]
+
+
+def test_shopping_list_pantry_option(client):
+    """Salt is left off the shopping list unless pantry staples are not assumed."""
+    default = client.post("/shopping-list", json={"recipe_ids": [3]}).json()
+    assert "salt" not in [item["ingredient"] for item in default["items"]]
+    full = client.post(
+        "/shopping-list", json={"recipe_ids": [3], "assume_pantry": False}
+    ).json()
+    assert "salt" in [item["ingredient"] for item in full["items"]]

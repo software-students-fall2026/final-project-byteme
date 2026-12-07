@@ -10,6 +10,7 @@ from pymongo import MongoClient
 from pydantic import BaseModel, Field
 
 from app.normalize import normalize_list
+from app.pantry import PANTRY_STAPLES
 from app.ranking import rank_recipes
 from app.shopping import create_shopping_list
 
@@ -19,11 +20,25 @@ MONGO_DB = os.getenv("MONGO_DB", "recipes_app")
 client = MongoClient(MONGO_URI)
 recipes = client[MONGO_DB]["recipes"]
 
+SUMMARY_FIELDS = {
+    "_id": 0,
+    "recipe_id": 1,
+    "name": 1,
+    "minutes": 1,
+    "avg_rating": 1,
+    "ingredients_normalized": 1,
+}
+
 
 def create_indexes(collection):
     """Create indexes used by the recommendation filters."""
     collection.create_index("minutes")
     collection.create_index("avg_rating")
+
+
+def owned_staples(assume_pantry):
+    """Return the pantry staples to treat as owned, or none."""
+    return PANTRY_STAPLES if assume_pantry else frozenset()
 
 
 @asynccontextmanager
@@ -43,6 +58,7 @@ class RecommendRequest(BaseModel):
     max_minutes: int | None = Field(None, gt=0)
     min_rating: float | None = Field(None, ge=0, le=5)
     limit: int = Field(10, ge=1, le=50)
+    assume_pantry: bool = True
 
 
 class ShoppingListRequest(BaseModel):
@@ -50,6 +66,7 @@ class ShoppingListRequest(BaseModel):
 
     recipe_ids: list[int] = Field(min_length=1, max_length=20)
     have: list[str] = []
+    assume_pantry: bool = True
 
 
 @app.get("/health")
@@ -80,16 +97,9 @@ def recommend(request: RecommendRequest):
     if request.min_rating is not None:
         query["avg_rating"] = {"$gte": request.min_rating}
 
-    fields = {
-        "_id": 0,
-        "recipe_id": 1,
-        "name": 1,
-        "minutes": 1,
-        "avg_rating": 1,
-        "ingredients_normalized": 1,
-    }
-    options = list(recipes.find(query, fields))
-    results = rank_recipes(options, user_ingredients, request.limit)
+    options = list(recipes.find(query, SUMMARY_FIELDS))
+    ignore = owned_staples(request.assume_pantry)
+    results = rank_recipes(options, user_ingredients, request.limit, ignore)
     return {"ingredients": user_ingredients, "count": len(results), "results": results}
 
 
@@ -97,15 +107,7 @@ def recommend(request: RecommendRequest):
 def shopping_list(request: ShoppingListRequest):
     """Get a shopping list of missing ingredients for the recommended recipes."""
     recipe_ids = set(request.recipe_ids)
-    fields = {
-        "_id": 0,
-        "recipe_id": 1,
-        "name": 1,
-        "minutes": 1,
-        "avg_rating": 1,
-        "ingredients_normalized": 1,
-    }
-    found = list(recipes.find({"recipe_id": {"$in": list(recipe_ids)}}, fields))
+    found = list(recipes.find({"recipe_id": {"$in": list(recipe_ids)}}, SUMMARY_FIELDS))
     found_ids = {r["recipe_id"] for r in found}
     missing_ids = sorted(recipe_ids - found_ids)
     if missing_ids:
@@ -114,5 +116,5 @@ def shopping_list(request: ShoppingListRequest):
         )
 
     have = normalize_list(request.have)
-    items = create_shopping_list(found, have)
+    items = create_shopping_list(found, have, owned_staples(request.assume_pantry))
     return {"recipe_count": len(found), "items": items}

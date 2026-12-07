@@ -19,6 +19,7 @@ MONGO_DB = os.getenv("MONGO_DB", "recipes_app")
 client = MongoClient(MONGO_URI)
 recipes = client[MONGO_DB]["recipes"]
 
+
 def create_indexes(collection):
     """Create indexes used by the recommendation filters."""
     collection.create_index("minutes")
@@ -30,6 +31,7 @@ async def lifespan(_app):
     """Run setup when the API starts."""
     create_indexes(collection=recipes)
     yield
+
 
 app = FastAPI(title="Recipe Recommender", lifespan=lifespan)
 

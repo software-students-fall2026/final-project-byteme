@@ -12,7 +12,7 @@ SAMPLE_RECIPES = [
         "name": "simple pancakes",
         "minutes": 20,
         "avg_rating": 5.0,
-        "ingredients_normalized": ["flour", "milk", "eggs", "butter"],
+        "ingredients_normalized": ["butter", "egg", "flour", "milk"],
         "steps": ["mix everything", "cook in a pan"],
     },
     {
@@ -20,7 +20,7 @@ SAMPLE_RECIPES = [
         "name": "tomato omelette",
         "minutes": 10,
         "avg_rating": 4.0,
-        "ingredients_normalized": ["tomatoes", "eggs", "olive oil", "salt"],
+        "ingredients_normalized": ["egg", "olive oil", "salt", "tomato"],
         "steps": ["beat the eggs", "fry with tomatoes"],
     },
     {
@@ -28,7 +28,7 @@ SAMPLE_RECIPES = [
         "name": "garlic pasta",
         "minutes": 25,
         "avg_rating": 5.0,
-        "ingredients_normalized": ["garlic", "pasta", "olive oil", "salt"],
+        "ingredients_normalized": ["garlic", "olive oil", "pasta", "salt"],
         "steps": ["boil pasta", "toss with garlic and olive oil"],
     },
     {
@@ -45,7 +45,7 @@ SAMPLE_RECIPES = [
         "minutes": 10,
         "avg_rating": 5.0,
         "ingredients_normalized": ["bread", "butter", "cheese"],
-        "steps": ["butter the bread","grill with cheese"],
+        "steps": ["butter the bread", "grill with cheese"],
     },
 ]
 

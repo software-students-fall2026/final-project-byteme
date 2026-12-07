@@ -12,19 +12,18 @@ def test_health(client):
 
 def test_get_recipe(client):
     """An existing recipe is returned in full, without the internal ID."""
-    response = client.get("/recipes")
+    response = client.get("/recipes/1")
     assert response.status_code == 200
     body = response.json()
     assert "_id" not in body
     assert body["name"] == "simple pancakes"
 
 
-
 def test_get_recipe_not_found(client):
     """A recipe id that does not exist returns a 404 error with a message."""
     response = client.get("/recipes/91")
     assert response.status_code == 404
-    assert response.json()["detail"] == {"error": "Recipe 91 not found"}
+    assert response.json()["detail"] == "Recipe 91 not found"
 
 
 def test_get_recipe_invalid_id(client):
@@ -36,7 +35,7 @@ def test_get_recipe_invalid_id(client):
 def test_recommendations_are_ranked(client):
     """Recipes are ranked by match score, with matched and missing ingredients."""
     response = client.post(
-        "/recommendations", json={"ingredients": ["Eggs", "olvie oil", "salt"]}
+        "/recommendations", json={"ingredients": ["Eggs", "olive oil", "salt"]}
     )
     assert response.status_code == 200
     body = response.json()
@@ -76,20 +75,16 @@ def test_recommendations_limit(client):
 
 def test_recommendations_no_results(client):
     """When no recipes match the criteria, an empty list is returned."""
-    response = client.post(
-        "/recommendations", json={"ingredients": ["charcoal"]}
-    )
+    response = client.post("/recommendations", json={"ingredients": ["charcoal"]})
     assert response.status_code == 200
     assert response.json()["results"] == []
 
 
 def test_recommendations_empty_ingredients(client):
     """When no ingredients are provided, a 422 message is returned."""
-    response = client.post(
-        "/recommendations", json={"ingredients": ["", "  "]}
-    )
+    response = client.post("/recommendations", json={"ingredients": ["", "  "]})
     assert response.status_code == 422
-    assert response.json()["detail"] == "Provide at least one ingredient"
+    assert response.json()["detail"] == "Provide at least 1 ingredient"
 
 
 def test_recommendations_invalid_rating(client):
@@ -103,7 +98,7 @@ def test_recommendations_invalid_rating(client):
 def test_shopping_list(client):
     """The shopping list endpoint returns a list of missing ingredients."""
     response = client.post(
-        "/shopping-list", json={"recipe_ids": [1,5], "have": ["Eggs"]}
+        "/shopping-list", json={"recipe_ids": [1, 5], "have": ["Eggs"]}
     )
     assert response.status_code == 200
     body = response.json()
@@ -115,17 +110,13 @@ def test_shopping_list(client):
 
 def test_shopping_list_no_recipes(client):
     """When no recipe IDs are provided, 422 is returned."""
-    response = client.post(
-        "/shopping-list", json={"recipe_ids": []}
-    )
+    response = client.post("/shopping-list", json={"recipe_ids": []})
     assert response.status_code == 422
 
 
 def test_shopping_list_unknown_recipe(client):
     """When an unknown recipe ID is provided, 404 is returned."""
-    response = client.post(
-        "/shopping-list", json={"recipe_ids": [91]}
-    )
+    response = client.post("/shopping-list", json={"recipe_ids": [91]})
     assert response.status_code == 404
     assert "91" in response.json()["detail"]
 

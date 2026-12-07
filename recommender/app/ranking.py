@@ -19,6 +19,7 @@ def score_recipe(recipe, have, ignore=frozenset()):
         "name": recipe["name"],
         "minutes": recipe["minutes"],
         "avg_rating": recipe["avg_rating"],
+        "calories": recipe.get("nutrition", {}).get("calories"),
         "match_score": round(score, 2),
         "matched_ingredients": matched,
         "missing_ingredients": missing,

@@ -158,3 +158,33 @@ def test_shopping_list_pantry_option(client):
         "/shopping-list", json={"recipe_ids": [3], "assume_pantry": False}
     ).json()
     assert "salt" in [item["ingredient"] for item in full["items"]]
+
+
+def test_recommendations_max_calories(client):
+    """Recipes above the calorie limit are filtered out."""
+    response = client.post(
+        "/recommendations", json={"ingredients": ["egg"], "max_calories": 300}
+    )
+    names = [recipe["name"] for recipe in response.json()["results"]]
+    assert names == ["tomato omelette"]
+
+
+def test_recommendations_include_calories(client):
+    """Each result includes its calories."""
+    response = client.post("/recommendations", json={"ingredients": ["egg"]})
+    calories = {r["name"]: r["calories"] for r in response.json()["results"]}
+    assert calories == {"tomato omelette": 220.0, "simple pancakes": 350.0}
+
+
+def test_recommendations_invalid_calories(client):
+    """A calorie limit that is not positive returns 422."""
+    response = client.post(
+        "/recommendations", json={"ingredients": ["egg"], "max_calories": -5}
+    )
+    assert response.status_code == 422
+
+
+def test_calorie_index_created(fake_recipes):
+    """An index is created for the calorie filter."""
+    main.create_indexes(fake_recipes)
+    assert "nutrition.calories_1" in fake_recipes.index_information()

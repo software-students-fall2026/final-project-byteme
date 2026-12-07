@@ -61,3 +61,9 @@ def test_listed_staple_still_matches():
     recipe = make_recipe(1, ["egg", "salt"])
     result = score_recipe(recipe, {"egg", "salt"}, ignore={"salt"})
     assert result["matched_ingredients"] == ["egg", "salt"]
+
+
+def test_score_without_nutrition():
+    """A recipe without nutrition data has no calories."""
+    result = score_recipe(make_recipe(1, ["egg"]), {"egg"})
+    assert result["calories"] is None

@@ -27,6 +27,7 @@ SUMMARY_FIELDS = {
     "minutes": 1,
     "avg_rating": 1,
     "ingredients_normalized": 1,
+    "nutrition": 1,
 }
 
 
@@ -34,6 +35,7 @@ def create_indexes(collection):
     """Create indexes used by the recommendation filters."""
     collection.create_index("minutes")
     collection.create_index("avg_rating")
+    collection.create_index("nutrition.calories")
 
 
 def owned_staples(assume_pantry):
@@ -57,6 +59,7 @@ class RecommendRequest(BaseModel):
     ingredients: list[str]
     max_minutes: int | None = Field(None, gt=0)
     min_rating: float | None = Field(None, ge=0, le=5)
+    max_calories: float | None = Field(None, gt=0)
     limit: int = Field(10, ge=1, le=50)
     assume_pantry: bool = True
 
@@ -96,6 +99,8 @@ def recommend(request: RecommendRequest):
         query["minutes"] = {"$lte": request.max_minutes}
     if request.min_rating is not None:
         query["avg_rating"] = {"$gte": request.min_rating}
+    if request.max_calories is not None:
+        query["nutrition.calories"] = {"$lte": request.max_calories}
 
     options = list(recipes.find(query, SUMMARY_FIELDS))
     ignore = owned_staples(request.assume_pantry)

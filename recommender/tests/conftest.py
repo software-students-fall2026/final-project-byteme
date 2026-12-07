@@ -14,6 +14,7 @@ SAMPLE_RECIPES = [
         "avg_rating": 5.0,
         "ingredients_normalized": ["butter", "egg", "flour", "milk"],
         "steps": ["mix everything", "cook in a pan"],
+        "nutrition": {"calories": 350.0},
     },
     {
         "recipe_id": 2,
@@ -22,6 +23,7 @@ SAMPLE_RECIPES = [
         "avg_rating": 4.0,
         "ingredients_normalized": ["egg", "olive oil", "salt", "tomato"],
         "steps": ["beat the eggs", "fry with tomatoes"],
+        "nutrition": {"calories": 220.0},
     },
     {
         "recipe_id": 3,
@@ -30,6 +32,7 @@ SAMPLE_RECIPES = [
         "avg_rating": 5.0,
         "ingredients_normalized": ["garlic", "olive oil", "pasta", "salt"],
         "steps": ["boil pasta", "toss with garlic and olive oil"],
+        "nutrition": {"calories": 480.0},
     },
     {
         "recipe_id": 4,
@@ -38,6 +41,7 @@ SAMPLE_RECIPES = [
         "avg_rating": 4.0,
         "ingredients_normalized": ["apple", "banana", "honey"],
         "steps": ["chop the fruit", "mix with honey"],
+        "nutrition": {"calories": 150.0},
     },
     {
         "recipe_id": 5,
@@ -46,6 +50,7 @@ SAMPLE_RECIPES = [
         "avg_rating": 5.0,
         "ingredients_normalized": ["bread", "butter", "cheese"],
         "steps": ["butter the bread", "grill with cheese"],
+        "nutrition": {"calories": 420.0},
     },
 ]
 

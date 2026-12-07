@@ -34,3 +34,18 @@ From the recommender folder:
     black --check .
     pylint app
     pytest --cov=app --cov-fail-under=80
+
+## Recommendation options
+
+POST /recommendations accepts:
+
+| Field | Required | Meaning |
+|---|---|---|
+| ingredients | yes | ingredients the user has |
+| max_minutes | no | maximum cooking time |
+| min_rating | no | minimum average rating, 0 to 5 |
+| max_calories | no | maximum calories |
+| limit | no | number of results, 1 to 50, default 10 |
+| assume_pantry | no | treat salt, pepper, water and similar staples as owned, default true |
+
+POST /shopping-list also accepts assume_pantry.

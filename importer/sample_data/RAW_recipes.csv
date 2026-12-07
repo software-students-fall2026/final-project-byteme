@@ -1,6 +1,6 @@
-id,name,minutes,tags,ingredients,steps,description
-1,simple pancakes,20,"['breakfast']","['eggs', 'milk', 'flour', 'butter']","['mix everything', 'cook in a pan']",Quick pancakes.
-2,tomato omelette,10,"['breakfast']","['eggs', 'tomatoes', 'salt', 'olive oil']","['beat the eggs', 'fry with tomatoes']",Easy omelette.
-3,garlic pasta,25,"['dinner']","['pasta', 'garlic cloves', 'olive oil', 'salt']","['boil pasta', 'toss with garlic and oil']",Simple pasta.
-4,fruit salad,15,"['snack']","['bananas', 'apples', 'honey']","['chop the fruit', 'add honey']",Fresh salad.
-5,grilled cheese,10,"['lunch']","['bread', 'cheese', 'butter']","['butter the bread', 'grill with cheese']",Classic sandwich.
+id,name,minutes,tags,ingredients,steps,description,nutrition
+1,simple pancakes,20,"['breakfast']","['eggs', 'milk', 'flour', 'butter']","['mix everything', 'cook in a pan']",Quick pancakes.,"[350.0, 20.0, 15.0, 10.0, 18.0, 30.0, 15.0]"
+2,tomato omelette,10,"['breakfast']","['eggs', 'tomatoes', 'salt', 'olive oil']","['beat the eggs', 'fry with tomatoes']",Easy omelette.,"[220.0, 25.0, 5.0, 20.0, 25.0, 20.0, 2.0]"
+3,garlic pasta,25,"['dinner']","['pasta', 'garlic cloves', 'olive oil', 'salt']","['boil pasta', 'toss with garlic and oil']",Simple pasta.,"[480.0, 22.0, 4.0, 15.0, 28.0, 10.0, 25.0]"
+4,fruit salad,15,"['snack']","['bananas', 'apples', 'honey']","['chop the fruit', 'add honey']",Fresh salad.,"[150.0, 1.0, 80.0, 0.0, 3.0, 0.0, 12.0]"
+5,grilled cheese,10,"['lunch']","['bread', 'cheese', 'butter']","['butter the bread', 'grill with cheese']",Classic sandwich.,"[420.0, 35.0, 6.0, 40.0, 35.0, 60.0, 10.0]"

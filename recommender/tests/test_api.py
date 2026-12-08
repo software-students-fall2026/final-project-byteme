@@ -95,6 +95,15 @@ def test_recommendations_invalid_rating(client):
     assert response.status_code == 422
 
 
+def test_recommendations_exclude(client):
+    """Recipes containing excluded ingredients are filtered out."""
+    response = client.post(
+        "/recommendations", json={"ingredients": ["egg"], "exclude": ["milk"]}
+    )
+    names = [recipe["name"] for recipe in response.json()["results"]]
+    assert names == ["tomato omelette"]
+
+
 def test_shopping_list(client):
     """The shopping list endpoint returns a list of missing ingredients."""
     response = client.post(
@@ -127,6 +136,7 @@ def test_indexes_created(fake_recipes):
     names = fake_recipes.index_information()
     assert "minutes_1" in names
     assert "avg_rating_1" in names
+    assert "tags_1" in names
 
 
 def test_recommendations_assume_pantry(client):
@@ -182,6 +192,42 @@ def test_recommendations_invalid_calories(client):
         "/recommendations", json={"ingredients": ["egg"], "max_calories": -5}
     )
     assert response.status_code == 422
+
+
+def test_recommendations_tag_filter(client):
+    """Recipes are filtered by tags, only ones with the tags are returned."""
+    response = client.post(
+        "/recommendations", json={"ingredients": ["egg", "olive oil", "salt"], "tags": ["Breakfast"]}
+    )
+    names = [recipe["name"] for recipe in response.json()["results"]]
+    assert names == ["tomato omelette", "simple pancakes"]
+
+
+def test_recommendations_all_tags_required(client):
+    """Recipes are filtered by all specified tags, only ones with all tags are returned."""
+    response = client.post(
+        "/recommendations", json={"ingredients": ["egg"], "tags": ["breakfast", "quick"]}
+    )
+    names = [recipe["name"] for recipe in response.json()["results"]]
+    assert names == ["tomato omelette"]
+
+
+def test_most_common_tags_first(client):
+    """Recipes with the most common tags are returned first."""
+    response = client.get("/tags")
+    assert response.status_code == 200
+    top = response.json()["tags"][:3]
+    assert top == [
+        {"tag": "vegetarian", "count": 3},
+        {"tag": "breakfast", "count": 2},
+        {"tag": "quick", "count": 2},
+    ]
+
+
+def test_tags_limit(client):
+    """The tags endpoint respects the limit parameter."""
+    response = client.get("/tags", params={"limit": 2})
+    assert len(response.json()["tags"]) == 2
 
 
 def test_calorie_index_created(fake_recipes):

@@ -4,14 +4,14 @@ import os
 
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from pymongo import MongoClient
 
 from pydantic import BaseModel, Field
 
 from app.normalize import normalize_list
 from app.pantry import PANTRY_STAPLES
-from app.ranking import rank_recipes
+from app.ranking import contains_any, rank_recipes
 from app.shopping import create_shopping_list
 
 MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017")
@@ -36,6 +36,7 @@ def create_indexes(collection):
     collection.create_index("minutes")
     collection.create_index("avg_rating")
     collection.create_index("nutrition.calories")
+    collection.create_index("tags")
 
 
 def owned_staples(assume_pantry):
@@ -50,6 +51,16 @@ async def lifespan(_app):
     yield
 
 
+def clean_tags(tags):
+    """Make tags lowercase, strip whitespace, and remove duplicates."""
+    result = []
+    for tag in tags:
+        tag = tag.strip().lower()
+        if tag and tag not in result:
+            result.append(tag)
+    return result
+
+
 app = FastAPI(title="Recipe Recommender", lifespan=lifespan)
 
 
@@ -62,6 +73,8 @@ class RecommendRequest(BaseModel):
     max_calories: float | None = Field(None, gt=0)
     limit: int = Field(10, ge=1, le=50)
     assume_pantry: bool = True
+    exclude: list[str] = Field(default=[], max_length=20)
+    tags: list[str] = Field(default=[], max_length=20)
 
 
 class ShoppingListRequest(BaseModel):
@@ -91,6 +104,8 @@ def get_recipe(recipe_id: int):
 def recommend(request: RecommendRequest):
     """Get recipe recommendations based on user ingredients and filters."""
     user_ingredients = normalize_list(request.ingredients)
+    excluded = normalize_list(request.exclude)
+    tags = clean_tags(request.tags)
     if not user_ingredients:
         raise HTTPException(status_code=422, detail="Provide at least 1 ingredient")
 
@@ -101,8 +116,15 @@ def recommend(request: RecommendRequest):
         query["avg_rating"] = {"$gte": request.min_rating}
     if request.max_calories is not None:
         query["nutrition.calories"] = {"$lte": request.max_calories}
+    if tags:
+        query["tags"] = {"$all": tags}
 
     options = list(recipes.find(query, SUMMARY_FIELDS))
+    options = [
+        recipe
+        for recipe in options
+        if not contains_any(recipe["ingredients_normalized"], excluded)
+    ]
     ignore = owned_staples(request.assume_pantry)
     results = rank_recipes(options, user_ingredients, request.limit, ignore)
     return {"ingredients": user_ingredients, "count": len(results), "results": results}
@@ -123,3 +145,16 @@ def shopping_list(request: ShoppingListRequest):
     have = normalize_list(request.have)
     items = create_shopping_list(found, have, owned_staples(request.assume_pantry))
     return {"recipe_count": len(found), "items": items}
+
+
+@app.get("/tags")
+def common_tags(limit: int = Query(20, ge=1, le=100)):
+    """Get the most common recipe tags, most used first."""
+    pipeline = [
+        {"$unwind": "$tags"},
+        {"$group": {"_id": "$tags", "count": {"$sum": 1}}},
+        {"$sort": {"count": -1}},
+        {"$limit": limit},
+    ]
+    rows = recipes.aggregate(pipeline)
+    return {"tags": [{"tag": row["_id"], "count": row["count"]} for row in rows]}

@@ -15,6 +15,7 @@ SAMPLE_RECIPES = [
         "ingredients_normalized": ["butter", "egg", "flour", "milk"],
         "steps": ["mix everything", "cook in a pan"],
         "nutrition": {"calories": 350.0},
+        "tags": ["breakfast", "sweet"],
     },
     {
         "recipe_id": 2,
@@ -24,6 +25,7 @@ SAMPLE_RECIPES = [
         "ingredients_normalized": ["egg", "olive oil", "salt", "tomato"],
         "steps": ["beat the eggs", "fry with tomatoes"],
         "nutrition": {"calories": 220.0},
+        "tags": ["breakfast", "quick", "vegetarian"],
     },
     {
         "recipe_id": 3,
@@ -33,6 +35,7 @@ SAMPLE_RECIPES = [
         "ingredients_normalized": ["garlic", "olive oil", "pasta", "salt"],
         "steps": ["boil pasta", "toss with garlic and olive oil"],
         "nutrition": {"calories": 480.0},
+        "tags": ["dinner", "vegetarian"],
     },
     {
         "recipe_id": 4,
@@ -42,6 +45,7 @@ SAMPLE_RECIPES = [
         "ingredients_normalized": ["apple", "banana", "honey"],
         "steps": ["chop the fruit", "mix with honey"],
         "nutrition": {"calories": 150.0},
+        "tags": ["snack", "healthy", "vegan", "vegetarian"],
     },
     {
         "recipe_id": 5,
@@ -51,6 +55,7 @@ SAMPLE_RECIPES = [
         "ingredients_normalized": ["bread", "butter", "cheese"],
         "steps": ["butter the bread", "grill with cheese"],
         "nutrition": {"calories": 420.0},
+        "tags": ["lunch", "quick"],
     },
 ]
 

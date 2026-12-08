@@ -197,7 +197,8 @@ def test_recommendations_invalid_calories(client):
 def test_recommendations_tag_filter(client):
     """Recipes are filtered by tags, only ones with the tags are returned."""
     response = client.post(
-        "/recommendations", json={"ingredients": ["egg", "olive oil", "salt"], "tags": ["Breakfast"]}
+        "/recommendations",
+        json={"ingredients": ["egg", "olive oil", "salt"], "tags": ["Breakfast"]},
     )
     names = [recipe["name"] for recipe in response.json()["results"]]
     assert names == ["tomato omelette", "simple pancakes"]
@@ -206,7 +207,8 @@ def test_recommendations_tag_filter(client):
 def test_recommendations_all_tags_required(client):
     """Recipes are filtered by all specified tags, only ones with all tags are returned."""
     response = client.post(
-        "/recommendations", json={"ingredients": ["egg"], "tags": ["breakfast", "quick"]}
+        "/recommendations",
+        json={"ingredients": ["egg"], "tags": ["breakfast", "quick"]},
     )
     names = [recipe["name"] for recipe in response.json()["results"]]
     assert names == ["tomato omelette"]

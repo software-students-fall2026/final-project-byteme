@@ -1,6 +1,6 @@
 """Tests for recipe scoring and ranking."""
 
-from app.ranking import rank_recipes, score_recipe
+from app.ranking import contains_any, rank_recipes, score_recipe
 
 
 def make_recipe(recipe_id, ingredients, rating=4.0):
@@ -67,3 +67,18 @@ def test_score_without_nutrition():
     """A recipe without nutrition data has no calories."""
     result = score_recipe(make_recipe(1, ["egg"]), {"egg"})
     assert result["calories"] is None
+
+
+def test_contains_any_whole_word_matches():
+    """An excluded word inside a larger ingredient is found."""
+    assert contains_any(["peanut butter", "salt"], ["peanut"])
+
+
+def test_contains_ignores_partial_word_matches():
+    """An excluded word that is part of a larger ingredient is ignored."""
+    assert not contains_any(["nutmeg"], ["nut"])
+
+
+def test_contains_any_no_matches():
+    """An ingredient list with no excluded words is not skipped."""
+    assert not contains_any(["egg"], [])

@@ -38,3 +38,12 @@ def rank_recipes(recipes, user_ingredients, limit, ignore=frozenset()):
         )
     )
     return scored[:limit]
+
+
+def contains_any(ingredients, excluded):
+    """Return True if any ingredient contains one of the excluded words, False otherwise."""
+    for ingredient in ingredients:
+        padded = f" {ingredient} "
+        if any(f" {word} " in padded for word in excluded):
+            return True
+    return False

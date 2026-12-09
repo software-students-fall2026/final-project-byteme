@@ -30,11 +30,19 @@ services:
     depends_on:
       mongo:
         condition: service_healthy
+      importer:
+        condition: service_completed_successfully
     environment:
       MONGO_URI: mongodb://mongo:27017
       MONGO_DB: ${MONGO_DB:-recipes_app}
     ports:
       - "8000:8000"
-      
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=6)"]
+      interval: 15s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
 volumes:
   mongo-data:

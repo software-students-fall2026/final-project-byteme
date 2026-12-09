@@ -14,10 +14,13 @@ The API runs at http://localhost:8000. Interactive docs are at http://localhost:
 
 | Method | Path | Purpose |
 |---|---|---|
-| GET | /health | service status |
+| GET | /health | process status |
+| GET | /ready | database readiness (200 or 503) |
 | GET | /recipes/{recipe_id} | full recipe |
 | POST | /recommendations | ranked recipes with matched and missing ingredients |
 | POST | /shopping-list | missing ingredients for selected recipes |
+| GET | /tags | most common recipe tags |
+| GET | /recipes?search=term | search recipe names |
 
 ## Settings
 
@@ -49,3 +52,11 @@ POST /recommendations accepts:
 | assume_pantry | no | treat salt, pepper, water and similar staples as owned, default true |
 
 POST /shopping-list also accepts assume_pantry.
+
+## Atlas configuration and readiness
+
+See the [root README](../README.md#run-against-mongodb-atlas) for the separate
+Atlas Compose configuration. `/ready` pings MongoDB with a five-second operation
+deadline and returns `503` with `Database unavailable` on a database error.
+`/health` continues to report process status. Readiness does not check recipe
+counts. Startup still requires database access to create indexes.

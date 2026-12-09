@@ -1,6 +1,7 @@
 """Recipe Recommender API."""
 
 import os
+import re
 
 from contextlib import asynccontextmanager
 
@@ -158,3 +159,20 @@ def common_tags(limit: int = Query(20, ge=1, le=100)):
     ]
     rows = recipes.aggregate(pipeline)
     return {"tags": [{"tag": row["_id"], "count": row["count"]} for row in rows]}
+
+
+@app.get("/recipes")
+def search_recipes(
+    search: str = Query(min_length=1, max_length=100),
+    limit: int = Query(20, ge=1, le=50),
+):
+    """Search recipes by name or ingredient."""
+    term = search.strip()
+    if not term:
+        raise HTTPException(status_code=422, detail="Provide a search term")
+    query = ({"name": {"$regex": re.escape(term), "$options": "i"}})
+    fields = {"_id": 0, "recipe_id": 1, "name": 1, "minutes": 1, "avg_rating": 1}
+    found = list(
+        recipes.find(query, fields).sort([("avg_rating", -1), ("name", 1)]).limit(limit)
+    )
+    return {"search": term, "count": len(found), "results": found}

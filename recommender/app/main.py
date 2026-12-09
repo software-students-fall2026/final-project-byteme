@@ -170,7 +170,7 @@ def search_recipes(
     term = search.strip()
     if not term:
         raise HTTPException(status_code=422, detail="Provide a search term")
-    query = ({"name": {"$regex": re.escape(term), "$options": "i"}})
+    query = {"name": {"$regex": re.escape(term), "$options": "i"}}
     fields = {"_id": 0, "recipe_id": 1, "name": 1, "minutes": 1, "avg_rating": 1}
     found = list(
         recipes.find(query, fields).sort([("avg_rating", -1), ("name", 1)]).limit(limit)

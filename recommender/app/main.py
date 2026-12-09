@@ -6,7 +6,8 @@ import re
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Query
-from pymongo import MongoClient
+from pymongo import MongoClient, timeout
+from pymongo.errors import PyMongoError
 
 from pydantic import BaseModel, Field
 
@@ -18,7 +19,7 @@ from app.shopping import create_shopping_list
 MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017")
 MONGO_DB = os.getenv("MONGO_DB", "recipes_app")
 
-client = MongoClient(MONGO_URI)
+client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=5000)
 recipes = client[MONGO_DB]["recipes"]
 
 SUMMARY_FIELDS = {
@@ -90,6 +91,17 @@ class ShoppingListRequest(BaseModel):
 def health_check():
     """Check that the API service is running."""
     return {"status": "ok"}
+
+
+@app.get("/ready")
+def readiness_check():
+    """Check database connectivity without exposing connection details."""
+    try:
+        with timeout(5):
+            recipes.database.command("ping")
+    except PyMongoError as error:
+        raise HTTPException(status_code=503, detail="Database unavailable") from error
+    return {"status": "ready"}
 
 
 @app.get("/recipes/{recipe_id}")

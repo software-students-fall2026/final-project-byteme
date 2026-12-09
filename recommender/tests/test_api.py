@@ -236,3 +236,45 @@ def test_calorie_index_created(fake_recipes):
     """An index is created for the calorie filter."""
     main.create_indexes(fake_recipes)
     assert "nutrition.calories_1" in fake_recipes.index_information()
+
+
+def test_search_recipes_case_insensitive(client):
+    """Search is case-insensitive."""
+    response = client.get("/recipes", params={"search": "TOMATO OMELETTE"})
+    names = [recipe["name"] for recipe in response.json()["results"]]
+    assert names == ["tomato omelette"]
+    assert response.status_code == 200
+
+
+def test_search_recipes_sorted_by_rating(client):
+    """Search results are sorted by average rating descending, then by name."""
+    response = client.get("/recipes", params={"search": "e"})
+    results = [r["name"] for r in response.json()["results"]]
+    assert results == ["grilled cheese", "simple pancakes", "tomato omelette"]
+
+
+def test_search_recipes_special_characters(client):
+    """Search handles special characters correctly."""
+    response = client.get("/recipes", params={"search": "["})
+    assert response.status_code == 200
+    assert response.json()["results"] == []
+
+
+def test_search_recipes_missing_search(client):
+    """Search without providing a search term returns a 422 error."""
+    response = client.get("/recipes")
+    assert response.status_code == 422
+
+
+def test_search_recipes_no_results(client):
+    """Search with a term that matches no recipes returns an empty list."""
+    response = client.get("/recipes", params={"search": "pickles"})
+    assert response.status_code == 200
+    assert response.json()["results"] == []
+
+
+def test_search_recipes_blank_search(client):
+    """Search with a blank search term returns a 422 error."""
+    response = client.get("/recipes", params={"search": "    "})
+    assert response.status_code == 422
+    assert response.json()["detail"] == "Provide a search term"

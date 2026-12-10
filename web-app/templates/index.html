@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section>
+    <h2>What ingredients do you have?</h2>
+
+    {% if error %}
+    <p class="error" role="alert">{{ error }}</p>
+    {% endif %}
+
+    <form action="{{ url_for('recommend') }}" method="post">
+
+        <label for="ingredients">
+            Enter ingredients separated by commas or new lines.
+        </label>
+
+        <textarea id="ingredients" name="ingredients" rows="5" placeholder="eggs, tomatoes, olive oil"
+            required>{{ ingredients | default('') }}</textarea>
+
+        <h3>Optional filters</h3>
+
+        <label>
+            Maximum cooking time (minutes)
+            <input name="max_minutes" type="number" min="1" step="1">
+        </label>
+
+        <label>
+            Minimum rating
+            <input name="min_rating" type="number" min="0" max="5" step="0.1">
+        </label>
+
+        <label>
+            Maximum calories
+            <input name="max_calories" type="number" min="0.1" step="0.1">
+        </label>
+
+        <label>
+            <input type="checkbox" name="assume_pantry" checked>
+            Assume pantry staples are available
+        </label>
+
+        <button type="submit">Find recipes</button>
+
+    </form>
+</section>
+{% endblock %}

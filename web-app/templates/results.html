@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<h2>Recommended recipes ({{ count }})</h2>
+
+<p>Your ingredients: {{ ingredients | join(', ') }}</p>
+
+{% if not recipes %}
+<p>
+    No matching recipes found.
+    Try adding more ingredients or relaxing the filters.
+</p>
+{% endif %}
+
+{% for recipe in recipes %}
+<article>
+    <h3>{{ recipe.name | title }}</h3>
+
+    <p>
+        Match:
+        {{ '%.0f' | format(recipe.match_score * 100) }}%
+    </p>
+
+    <p>
+        {{ recipe.minutes }} min |
+        Rating: {{ recipe.avg_rating }}/5 |
+        Calories:
+        {{ recipe.calories if recipe.calories is not none else 'N/A' }}
+    </p>
+
+    <p>
+        <strong>You have:</strong>
+        {{ recipe.matched_ingredients | join(', ') or 'None' }}
+    </p>
+
+    <p>
+        <strong>Missing:</strong>
+        {{ recipe.missing_ingredients | join(', ') or 'None' }}
+    </p>
+</article>
+{% endfor %}
+
+<a href="{{ url_for('index') }}">Search again</a>
+
+{% endblock %}

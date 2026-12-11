@@ -39,4 +39,6 @@ jobs:
           context: recommender
           platforms: linux/amd64,linux/arm64
           push: ${{ github.event_name == 'push' }}
-          tags: ${{ secrets.DOCKERHUB_USERNAME || 'local' }}/byteme-recommender:latest
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME || 'local' }}/byteme-recommender:latest
+            ${{ secrets.DOCKERHUB_USERNAME || 'local' }}/byteme-recommender:${{ github.sha }}

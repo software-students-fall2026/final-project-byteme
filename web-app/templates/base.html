@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ByteMe Recipe Finder</title>
+
+    <style>
+        body {
+            font-family: system-ui, sans-serif;
+            max-width: 780px;
+            margin: 40px auto;
+            padding: 0 20px;
+            color: #20312a;
+            background: #f6f8f5;
+        }
+
+        section,
+        article {
+            background: white;
+            padding: 20px;
+            border: 1px solid #d6dfd8;
+            border-radius: 10px;
+            margin: 16px 0;
+        }
+
+        textarea {
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        input,
+        textarea,
+        button {
+            font: inherit;
+            padding: 8px;
+        }
+
+        label {
+            display: block;
+            margin: 12px 0;
+        }
+
+        button {
+            background: #245943;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        a {
+            color: #245943;
+        }
+
+        .error {
+            color: #a12020;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h1>
+            <a href="{{ url_for('index') }}">
+                ByteMe Recipe Finder
+            </a>
+        </h1>
+    </header>
+
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+</body>
+
+</html>

@@ -1,0 +1,5 @@
+-r requirements.txt
+pytest>=8,<10
+pytest-cov>=6,<8
+black>=25,<27
+pylint>=3,<5

@@ -172,3 +172,11 @@ Still to complete before submission:
 - Add the live URL and verified teammate GitHub links.
 - Verify the full user flow and provide real configuration privately to course
   admins through the required course channel.
+
+## Deploy a published recommender image
+
+The [deployment guide](deployment/README.md) describes the image-only Compose
+configuration and tested deployment command. It validates private settings,
+pulls an explicit release tag or digest, and waits for database readiness.
+Use its dry-run mode to check settings before changing containers. Hosting,
+HTTPS, web app deployment and automatic remote deployment still need setup.

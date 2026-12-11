@@ -153,6 +153,19 @@ pytest --cov=app --cov-report=term-missing --cov-fail-under=80
 
 The recommender tests use mock databases; they do not need Atlas credentials.
 
+## API smoke test
+
+After importing recipes and starting the API, verify the complete recommendation,
+recipe-detail and shopping-list flow from the repository root:
+
+```sh
+python3 tools/smoke_test.py
+```
+
+The tool also accepts an API URL, custom ingredients and a per-request timeout.
+See [tools/README.md](tools/README.md) for options, exit codes and standalone tests.
+It uses no database credentials and does not change application data.
+
 ## CI/CD and delivery remaining
 
 The importer and recommender workflows run Black, Pylint, coverage checks and

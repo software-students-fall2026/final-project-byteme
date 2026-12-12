@@ -2,6 +2,7 @@
 
 [![Importer CI/CD](https://github.com/software-students-fall2026/final-project-byteme/actions/workflows/importer.yml/badge.svg)](https://github.com/software-students-fall2026/final-project-byteme/actions/workflows/importer.yml)
 [![Recommender CI/CD](https://github.com/software-students-fall2026/final-project-byteme/actions/workflows/recommender.yml/badge.svg)](https://github.com/software-students-fall2026/final-project-byteme/actions/workflows/recommender.yml)
+[![Backend Integration](https://github.com/software-students-fall2026/final-project-byteme/actions/workflows/integration.yml/badge.svg)](https://github.com/software-students-fall2026/final-project-byteme/actions/workflows/integration.yml)
 
 Find recipes using ingredients you already have, filter by cooking time, rating,
 and calories, and combine missing ingredients into a shopping list.
@@ -165,6 +166,15 @@ python3 tools/smoke_test.py
 The tool also accepts an API URL, custom ingredients and a per-request timeout.
 See [tools/README.md](tools/README.md) for options, exit codes and standalone tests.
 It uses no database credentials and does not change application data.
+
+## Backend integration workflow
+
+The [backend integration checks](integration/README.md) build the MongoDB,
+importer and recommender containers, run the API smoke test, validate sample
+records and indexes, and verify that a repeated import preserves the data.
+They use disposable local data, need no cloud credentials, and publish no host
+ports. Container logs and snapshots are retained as workflow artifacts for
+troubleshooting. See the integration guide for matching local commands.
 
 ## CI/CD and delivery remaining
 

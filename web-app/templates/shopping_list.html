@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<section>
+
+    <h2>Shopping List</h2>
+
+    <p>
+        Generated for {{ recipe_count }} selected recipe(s).
+    </p>
+
+    {% if not items %}
+
+    <p>
+        You already have all the required ingredients!
+    </p>
+
+    {% else %}
+
+    <p>
+        You need {{ items | length }} additional ingredient(s).
+    </p>
+
+    {% for item in items %}
+
+    <article>
+
+        <label>
+            <input type="checkbox">
+
+            <strong>
+                {{ item.ingredient | title }}
+            </strong>
+        </label>
+
+        <p>
+            Used in:
+
+            {{ item.used_in | join(', ') }}
+        </p>
+
+    </article>
+
+    {% endfor %}
+
+    {% endif %}
+
+</section>
+
+<a href="{{ url_for('index') }}">
+    Find more recipes
+</a>
+
+{% endblock %}

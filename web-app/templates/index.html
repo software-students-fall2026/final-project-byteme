@@ -1,6 +1,17 @@
 {% extends "base.html" %}
 
 {% block content %}
+
+<section>
+    <h2>Search by recipe name</h2>
+
+    <form action="{{ url_for('search') }}" method="get">
+        <input name="q" type="text" maxlength="100" placeholder="e.g. omelette" required>
+
+        <button type="submit">Search</button>
+    </form>
+</section>
+
 <section>
     <h2>What ingredients do you have?</h2>
 
@@ -15,27 +26,60 @@
         </label>
 
         <textarea id="ingredients" name="ingredients" rows="5" placeholder="eggs, tomatoes, olive oil"
-            required>{{ ingredients | default('') }}</textarea>
+            required>{{ form.get('ingredients', '') }}</textarea>
 
         <h3>Optional filters</h3>
 
         <label>
             Maximum cooking time (minutes)
-            <input name="max_minutes" type="number" min="1" step="1">
+
+            <input name="max_minutes" type="number" min="1" step="1" value="{{ form.get('max_minutes', '') }}">
         </label>
 
         <label>
             Minimum rating
-            <input name="min_rating" type="number" min="0" max="5" step="0.1">
+
+            <input name="min_rating" type="number" min="0" max="5" step="0.1" value="{{ form.get('min_rating', '') }}">
         </label>
 
         <label>
             Maximum calories
-            <input name="max_calories" type="number" min="0.1" step="0.1">
+
+            <input name="max_calories" type="number" min="0.1" step="0.1" value="{{ form.get('max_calories', '') }}">
         </label>
 
         <label>
-            <input type="checkbox" name="assume_pantry" checked>
+            Excluded ingredients
+
+            <input name="exclude" type="text" placeholder="milk, peanut" value="{{ form.get('exclude', '') }}">
+        </label>
+
+        <label>
+            Recipe tags
+
+            <input name="tags" type="text" placeholder="vegetarian, quick" value="{{ form.get('tags', '') }}">
+        </label>
+
+        <small>
+            Separate multiple tags with commas.
+            Recipes must match all specified tags.
+        </small>
+
+        {% if tags %}
+        <p>
+            <strong>Popular tags:</strong>
+
+            {% for item in tags %}
+            {{ item.tag }} ({{ item.count }})
+            {% if not loop.last %}, {% endif %}
+            {% endfor %}
+        </p>
+        {% endif %}
+
+        <label>
+            <input type="checkbox" name="assume_pantry" {% if not form or 'assume_pantry' in form %} checked {% endif
+                %}>
+
             Assume pantry staples are available
         </label>
 
@@ -43,4 +87,5 @@
 
     </form>
 </section>
+
 {% endblock %}

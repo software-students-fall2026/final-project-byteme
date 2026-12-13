@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<h2>Search Results ({{ count }})</h2>
+
+<p>Search term: {{ query }}</p>
+
+{% if not recipes %}
+
+<p>No recipes found for this search.</p>
+
+{% else %}
+
+{% for recipe in recipes %}
+
+<article>
+
+    <h3>
+        <a href="{{ url_for(
+                    'recipe_detail',
+                    recipe_id=recipe.recipe_id
+                ) }}">
+            {{ recipe.name | title }}
+        </a>
+    </h3>
+
+    <p>
+        {{ recipe.minutes }} min |
+        Rating: {{ recipe.avg_rating }}/5
+    </p>
+
+</article>
+
+{% endfor %}
+
+{% endif %}
+
+<a href="{{ url_for('index') }}">Search again</a>
+
+{% endblock %}

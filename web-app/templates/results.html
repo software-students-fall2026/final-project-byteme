@@ -7,40 +7,87 @@
 <p>Your ingredients: {{ ingredients | join(', ') }}</p>
 
 {% if not recipes %}
+
 <p>
     No matching recipes found.
     Try adding more ingredients or relaxing the filters.
 </p>
+
+{% else %}
+
+<form action="{{ url_for('shopping_list') }}" method="post">
+
+    {% for ingredient in ingredients %}
+    <input type="hidden" name="have" value="{{ ingredient }}">
+    {% endfor %}
+
+    <input type="hidden" name="assume_pantry" value="{{ 'true' if assume_pantry else 'false' }}">
+
+    <p>
+        Select recipes to generate a combined shopping list.
+    </p>
+
+    {% for recipe in recipes %}
+
+    <article>
+
+        <label>
+            <input type="checkbox" name="recipe_ids" value="{{ recipe.recipe_id }}">
+
+            Add to shopping list
+        </label>
+
+        <h3>
+            <a href="{{ url_for(
+                        'recipe_detail',
+                        recipe_id=recipe.recipe_id
+                    ) }}">
+                {{ recipe.name | title }}
+            </a>
+        </h3>
+
+        <p>
+            Match:
+            {{ '%.0f' | format(recipe.match_score * 100) }}%
+        </p>
+
+        <p>
+            {{ recipe.minutes }} min |
+            Rating: {{ recipe.avg_rating }}/5 |
+            Calories:
+            {{ recipe.calories
+            if recipe.calories is not none
+            else 'N/A' }}
+        </p>
+
+        <p>
+            <strong>You have:</strong>
+
+            {{ recipe.matched_ingredients
+            | join(', ') or 'None' }}
+        </p>
+
+        <p>
+            <strong>Missing:</strong>
+
+            {{ recipe.missing_ingredients
+            | join(', ') or 'None' }}
+        </p>
+
+    </article>
+
+    {% endfor %}
+
+    <button type="submit">
+        Generate shopping list
+    </button>
+
+</form>
+
 {% endif %}
 
-{% for recipe in recipes %}
-<article>
-    <h3>{{ recipe.name | title }}</h3>
-
-    <p>
-        Match:
-        {{ '%.0f' | format(recipe.match_score * 100) }}%
-    </p>
-
-    <p>
-        {{ recipe.minutes }} min |
-        Rating: {{ recipe.avg_rating }}/5 |
-        Calories:
-        {{ recipe.calories if recipe.calories is not none else 'N/A' }}
-    </p>
-
-    <p>
-        <strong>You have:</strong>
-        {{ recipe.matched_ingredients | join(', ') or 'None' }}
-    </p>
-
-    <p>
-        <strong>Missing:</strong>
-        {{ recipe.missing_ingredients | join(', ') or 'None' }}
-    </p>
-</article>
-{% endfor %}
-
-<a href="{{ url_for('index') }}">Search again</a>
+<p>
+    <a href="{{ url_for('index') }}">Search again</a>
+</p>
 
 {% endblock %}

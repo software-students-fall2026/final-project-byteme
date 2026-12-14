@@ -9,9 +9,10 @@ function check(condition, message) {
 const recipes = db.getCollection("recipes");
 const documents = recipes.find({}, { _id: 0 }).sort({ recipe_id: 1 }).toArray();
 
-check(documents.length === 5, "Expected exactly five bundled sample recipes");
+check(documents.length === 30, "Expected exactly thirty bundled sample recipes");
 check(
-  JSON.stringify(documents.map((recipe) => recipe.recipe_id)) === JSON.stringify([1, 2, 3, 4, 5]),
+  JSON.stringify(documents.map((recipe) => recipe.recipe_id)) ===
+    JSON.stringify(Array.from({ length: 30 }, (_, index) => index + 1)),
   "Missing or duplicate sample recipe IDs"
 );
 

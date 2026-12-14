@@ -52,7 +52,7 @@ services:
     environment:
       RECOMMENDER_URL: http://recommender:8000
     ports:
-      - "5000:5000"
+      - "5001:5000"
     healthcheck:
       test:
         - CMD

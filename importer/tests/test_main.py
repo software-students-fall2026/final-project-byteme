@@ -8,6 +8,17 @@ def test_load_ratings_ignores_zero():
     assert main.load_ratings(rows) == {1: (4.0, 2)}
 
 
+def test_load_ratings_skips_bad_rows():
+    rows = [
+        {"recipe_id": "1", "rating": "5"},
+        {"recipe_id": "1", "rating": "great"},
+        {"recipe_id": "1", "rating": None},
+        {"recipe_id": "", "rating": "4"},
+        {"rating": "3"},
+    ]
+    assert main.load_ratings(rows) == {1: (5.0, 1)}
+
+
 def test_save_nothing():
     collection = MagicMock()
     assert main.save_recipes(collection, []) == 0

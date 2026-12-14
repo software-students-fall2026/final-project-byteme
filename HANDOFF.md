@@ -9,7 +9,7 @@ cloud deployment, GitHub Actions runs, or Docker Hub publication are complete.
 - `docker-compose.production.yml`: external Atlas database, API bound to
   localhost, importer run explicitly. See the root README for commands.
 - Default database/collection: `recipes_app.recipes`.
-- Five recipes with ratings and nutrition are bundled under `importer/sample_data`.
+- 30 recipes with ratings and nutrition are bundled under `importer/sample_data`.
 
 ## API contract for the web app
 

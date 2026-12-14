@@ -1,4 +1,4 @@
-"""Deploy a selected recommender image on the current Docker host."""
+"""Deploy selected web app and recommender images on the current Docker host."""
 
 import argparse
 import json
@@ -85,10 +85,11 @@ def compose_command(command, environment, timeout, stage):
     return result.stdout
 
 
-def validate_configuration(raw, image):
-    """Reject missing database settings and copied example placeholders."""
+def validate_configuration(raw, image, web_image):
+    """Validate both release images, internal API routing and database settings."""
     try:
-        service = json.loads(raw)["services"]["recommender"]
+        services = json.loads(raw)["services"]
+        service = services["recommender"]
         uri = service["environment"]["MONGO_URI"]
         parsed = urlsplit(uri)
         valid_uri = parsed.scheme in {"mongodb", "mongodb+srv"} and parsed.hostname
@@ -99,14 +100,21 @@ def validate_configuration(raw, image):
             or any(item in uri for item in placeholders)
         ):
             raise ValueError("Unconfigured deployment")
+        web = services["web-app"]
+        if (
+            web["image"] != web_image
+            or web["environment"]["RECOMMENDER_URL"] != "http://recommender:8000"
+        ):
+            raise ValueError("Unconfigured web app")
     except (KeyError, TypeError, ValueError) as error:
         raise DeploymentError(
-            "Invalid deployment settings; replace the database placeholders"
+            "Invalid deployment settings; check both images, internal API URL "
+            "and database placeholders"
         ) from error
 
 
 def deploy(args):
-    """Validate, pull and start one service, reporting success only after readiness."""
+    """Pull both releases before updating services and wait for both health checks."""
     env_file = Path(args.env_file).expanduser().resolve()
     if not env_file.is_file():
         raise DeploymentError(
@@ -117,7 +125,9 @@ def deploy(args):
         raise DeploymentError(
             "docker-compose.deploy.yml is missing from the repository root"
         )
-    environment = dict(os.environ, RECOMMENDER_IMAGE=args.image)
+    environment = dict(
+        os.environ, RECOMMENDER_IMAGE=args.image, WEB_APP_IMAGE=args.web_image
+    )
     command = [
         "docker",
         "compose",
@@ -134,17 +144,19 @@ def deploy(args):
         30,
         "Configuration validation",
     )
-    validate_configuration(raw, args.image)
+    validate_configuration(raw, args.image, args.web_image)
     print("Deployment configuration is valid.")
     if args.dry_run:
         print("Dry run: no images pulled and no containers changed.")
         return
     if not args.skip_pull:
-        print("Pulling the selected release image...")
+        print("Pulling both selected release images...")
         compose_command(
-            command + ["pull", "recommender"], environment, 300, "Image pull"
+            command + ["pull", "recommender", "web-app"], environment, 300, "Image pull"
         )
-    print("Starting recommender and waiting for database readiness...")
+    print(
+        "Starting recommender and web app; waiting for both services to be healthy..."
+    )
     compose_command(
         command
         + [
@@ -157,18 +169,22 @@ def deploy(args):
             "--wait-timeout",
             str(args.wait_timeout),
             "recommender",
+            "web-app",
         ],
         environment,
         args.wait_timeout + 30,
         "Service startup/readiness",
     )
-    print("Deployment succeeded: recommender is healthy.")
+    print("Deployment succeeded: recommender and web app are healthy.")
 
 
 def main(argv=None):
     """Exit 0 for a healthy deployment/valid dry run, 1 on failure, or 2 for CLI errors."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--image", required=True, type=release_image)
+    parser.add_argument(
+        "--web-image", required=True, type=release_image, help="Versioned web app image"
+    )
     parser.add_argument("--env-file", default=str(ROOT / ".env.deploy"))
     parser.add_argument("--project", type=project_name, default="byteme-production")
     parser.add_argument("--wait-timeout", type=wait_seconds, default=120)

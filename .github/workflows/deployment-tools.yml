@@ -43,7 +43,12 @@ jobs:
           assert all("build" not in service for service in services.values())
           web = services["web-app"]
           assert web["depends_on"]["recommender"]["condition"] == "service_healthy"
-          assert web["environment"] == {"RECOMMENDER_URL": "http://recommender:8000"}
+          assert web["environment"] == {
+              "RECOMMENDER_URL": "http://recommender:8000",
+              "MONGO_URI": "mongodb://example.invalid:27017",
+              "MONGO_DB": "recipes_app",
+              "SECRET_KEY": "replace-with-a-long-random-value",
+          }
           assert "/ready" in " ".join(services["recommender"]["healthcheck"]["test"])
           assert "/health" in " ".join(web["healthcheck"]["test"])
           assert all(port["host_ip"] == "127.0.0.1" for service in services.values() for port in service["ports"])

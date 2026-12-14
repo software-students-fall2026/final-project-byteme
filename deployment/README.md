@@ -40,7 +40,7 @@ Environment variables: `MONGO_URI` is required; `MONGO_DB` defaults to `recipes_
 `API_PORT` defaults to `8000`; `WEB_PORT` defaults to `5000`. The command sets
 `RECOMMENDER_IMAGE` from the required `--image` argument and `WEB_APP_IMAGE` from the
 required `--web-image` argument. As with other Compose commands, exported shell
-variables override values in the environment file.
+variables override values in the environment file. `SECRET_KEY` is required and signs web app login sessions; use a random value of at least 32 characters. The web app also uses `MONGO_URI` and `MONGO_DB` to store users.
 
 ## Select and validate a release
 

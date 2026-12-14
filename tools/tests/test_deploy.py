@@ -20,6 +20,7 @@ def configuration(
     image=IMAGE,
     web_image=WEB_IMAGE,
     api_url="http://recommender:8000",
+    secret="s" * 32,
 ):
     """Resolved Compose data contains dummy credentials only."""
     return json.dumps(
@@ -31,7 +32,7 @@ def configuration(
                 },
                 "web-app": {
                     "image": web_image,
-                    "environment": {"RECOMMENDER_URL": api_url},
+                    "environment": {"RECOMMENDER_URL": api_url, "SECRET_KEY": secret},
                 },
             }
         }
@@ -234,6 +235,18 @@ class DeploymentTests(DeploymentTestCase):
                 self.assertEqual(code, 1)
                 self.assertIn("Invalid deployment settings", err)
                 self.assertNotIn("Deployment succeeded", out)
+                self.assertEqual(runner.call_count, 1)
+
+    def test_weak_or_example_secret_key_is_rejected(self):
+        """A missing, short or copied example key cannot deploy."""
+        for secret in ["", "short", "replace-with-a-long-random-value"]:
+            with self.subTest(secret=secret):
+                raw = configuration(secret=secret)
+                code, _, err, runner = self.invoke(
+                    side_effect=[subprocess.CompletedProcess([], 0, raw, "")]
+                )
+                self.assertEqual(code, 1)
+                self.assertIn("Invalid deployment settings", err)
                 self.assertEqual(runner.call_count, 1)
 
     def test_web_image_accepts_an_independent_digest(self):

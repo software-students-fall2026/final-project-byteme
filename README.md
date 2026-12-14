@@ -196,10 +196,19 @@ Still to complete before submission:
 - Verify the full user flow and provide real configuration privately to course
   admins through the required course channel.
 
-## Deploy a published recommender image
+## Deploy published web app and recommender images
 
 The [deployment guide](deployment/README.md) describes the image-only Compose
-configuration and tested deployment command. It validates private settings,
-pulls an explicit release tag or digest, and waits for database readiness.
-Use its dry-run mode to check settings before changing containers. Hosting,
-HTTPS, web app deployment and automatic remote deployment still need setup.
+configuration and tested deployment command. Select both releases with `--image`
+and `--web-image`. It validates private settings, pulls both images before
+startup, connects the web app to the API internally, and waits for both health
+checks. Use its dry-run mode before changing containers. Hosting, public HTTPS,
+and automatic remote deployment still need setup.
+
+## Optional production HTTPS routing
+
+The [HTTPS guide](deployment/HTTPS.md) configures Caddy in front of the web app
+and API with separate hostnames. Enable it with `tools/deploy.py --https` after
+setting up a server, DNS and the required environment variables. The included
+TLS tests use an isolated private CA; real public HTTPS must still be verified
+on the deployment host.

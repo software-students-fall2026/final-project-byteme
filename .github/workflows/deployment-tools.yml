@@ -23,10 +23,46 @@ jobs:
       - name: Install check tools
         run: python -m pip install black pylint coverage
       - name: Check formatting
-        run: black --check tools/deploy.py tools/tests/test_deploy.py
+        run: black --check tools/deploy.py tools/tests/test_deploy.py integration/test_https.py
       - name: Lint deployment command
         run: pylint --persistent=no tools/deploy.py
+      - name: Validate API and web deployment wiring
+        env:
+          RECOMMENDER_IMAGE: example/byteme-recommender:config-check
+          WEB_APP_IMAGE: example/byteme-web-app:config-check
+          MONGO_URI: mongodb://example.invalid:27017
+        run: |
+          docker compose --env-file env.deploy.example -f docker-compose.deploy.yml config --format json > "$RUNNER_TEMP/deploy-config.json"
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          services = json.loads((Path(os.environ["RUNNER_TEMP"]) / "deploy-config.json").read_text())["services"]
+          assert set(services) == {"recommender", "web-app"}
+          assert all("build" not in service for service in services.values())
+          web = services["web-app"]
+          assert web["depends_on"]["recommender"]["condition"] == "service_healthy"
+          assert web["environment"] == {"RECOMMENDER_URL": "http://recommender:8000"}
+          assert "/ready" in " ".join(services["recommender"]["healthcheck"]["test"])
+          assert "/health" in " ".join(web["healthcheck"]["test"])
+          assert all(port["host_ip"] == "127.0.0.1" for service in services.values() for port in service["ports"])
+          print("Image-only deployment wiring is valid.")
+          PY
       - name: Test deployment command without Docker or credentials
         run: |
           coverage run --source=tools.deploy -m unittest discover -s tools/tests -p test_deploy.py -v
           coverage report --show-missing --fail-under=80
+
+  https-proxy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Test HTTPS routing with an isolated private certificate authority
+        run: python integration/test_https.py -v

@@ -99,3 +99,16 @@ def test_users_collection_creates_unique_index():
         users_list = auth.users_collection()
     users_list.create_index.assert_called_once_with("username", unique=True)
     auth.users_collection.cache_clear()
+
+
+def test_shopping_list_requires_login(client):
+    response = client.post("/shopping-list", data={"recipe_ids": "1"})
+    assert response.status_code == 302
+    assert response.headers["Location"] == "/login"
+
+
+def test_nav_shows_login_state(client):
+    assert b"Sign up" in client.get("/login").data
+    with client.session_transaction() as session:
+        session["username"] = "tester"
+    assert b"Hi, tester" in client.get("/login").data

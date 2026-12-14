@@ -9,9 +9,25 @@
     {% endif %}
 
     <form action="{{ url_for('auth.' ~ mode) }}" method="post">
-        <label>Username <input name="username" required></label>
-        <label>Password <input name="password" type="password" required></label>
-        <button type="submit">Submit</button>
+        <label>
+            Username
+            <input name="username" autocomplete="username" required>
+        </label>
+
+        <label>
+            Password
+            <input name="password" type="password"
+                autocomplete="{{ 'new-password' if mode == 'register' else 'current-password' }}" required>
+        </label>
+
+        <button type="submit">{{ 'Sign up' if mode == 'register' else 'Log in' }}</button>
     </form>
+
+    {% if mode == 'register' %}
+    <p><small>Username: 3-30 letters, numbers or underscores. Password: at least 8 characters.</small></p>
+    <p>Already have an account? <a href="{{ url_for('auth.login') }}">Log in</a></p>
+    {% else %}
+    <p>New here? <a href="{{ url_for('auth.register') }}">Create an account</a></p>
+    {% endif %}
 </section>
 {% endblock %}

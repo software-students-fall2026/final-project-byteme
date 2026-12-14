@@ -4,7 +4,7 @@ import os
 import re
 import secrets
 
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, jsonify, redirect, render_template, request, session, url_for
 from api_client import (
     RecommenderError,
     get_recommendations,
@@ -185,6 +185,8 @@ def build_shopping_payload(form):
 @app.post("/shopping-list")
 def shopping_list():
     """Generate a shopping list for selected recipes."""
+    if "username" not in session:
+        return redirect(url_for("auth.login"))
     try:
         payload = build_shopping_payload(request.form)
 

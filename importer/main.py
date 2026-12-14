@@ -17,13 +17,16 @@ def read_rows(path):
 
 
 def load_ratings(rows):
-    """Return {recipe_id: (average, count)}, ignoring 0 (no rating given)."""
+    """Return {recipe_id: (average, count)}, skipping bad rows and 0 ratings."""
     totals = {}
     for row in rows:
-        rating = int(row["rating"])
+        try:
+            rating = int(row["rating"])
+            recipe_id = int(row["recipe_id"])
+        except (KeyError, TypeError, ValueError):
+            continue
         if rating == 0:
             continue
-        recipe_id = int(row["recipe_id"])
         total, count = totals.get(recipe_id, (0, 0))
         totals[recipe_id] = (total + rating, count + 1)
     return {key: (total / count, count) for key, (total, count) in totals.items()}

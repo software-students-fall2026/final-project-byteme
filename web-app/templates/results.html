@@ -78,9 +78,13 @@
 
     {% endfor %}
 
+    {% if session.get('username') %}
     <button type="submit">
         Generate shopping list
     </button>
+    {% else %}
+    <p><a href="{{ url_for('auth.login') }}">Log in</a> to generate a shopping list.</p>
+    {% endif %}
 
 </form>
 

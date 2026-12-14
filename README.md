@@ -16,6 +16,7 @@ and calories, and combine missing ingredients into a shopping list.
 | [Recommender](recommender/README.md) | Rank recipes and build shopping lists through a Python API | Implemented |
 | Web app | Ingredient input, results, recipe details, shopping list pages | Pending integration into this checkout |
 | DigitalOcean deployment | Run the API and web app online | Pending |
+| `SECRET_KEY` | Local-only value in default Compose; required for deployment | Signs web app login sessions |
 
 The API documentation at `/docs` is available for development; the planned web
 app has not yet been added. See [HANDOFF.md](HANDOFF.md) for the API contract and

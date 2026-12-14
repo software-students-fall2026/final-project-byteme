@@ -102,15 +102,18 @@ def validate_configuration(raw, image, web_image):
         ):
             raise ValueError("Unconfigured deployment")
         web = services["web-app"]
+        secret = web["environment"]["SECRET_KEY"]
         if (
             web["image"] != web_image
             or web["environment"]["RECOMMENDER_URL"] != "http://recommender:8000"
+            or len(secret) < 32
+            or secret.startswith("replace-with")
         ):
             raise ValueError("Unconfigured web app")
     except (KeyError, TypeError, ValueError) as error:
         raise DeploymentError(
             "Invalid deployment settings; check both images, internal API URL "
-            "and database placeholders"
+            "database placeholders and SECRET_KEY"
         ) from error
     return services
 

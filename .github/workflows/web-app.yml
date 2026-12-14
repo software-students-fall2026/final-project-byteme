@@ -25,16 +25,17 @@ jobs:
         run: pip install -r requirements-dev.txt
 
       - name: Check formatting
-        run: black --check app.py api_client.py tests/
+        run: black --check app.py api_client.py auth.py tests/
 
       - name: Run Pylint
-        run: pylint app.py api_client.py
+        run: pylint app.py api_client.py auth.py
 
       - name: Run unit tests
         run: |
           python -m pytest \
             --cov=app \
             --cov=api_client \
+            --cov=auth \
             --cov-report=term-missing \
             --cov-fail-under=80
 

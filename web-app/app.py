@@ -1,6 +1,8 @@
 """Flask web application for ByteMe Recipe Finder."""
 
+import os
 import re
+import secrets
 
 from flask import Flask, jsonify, render_template, request
 from api_client import (
@@ -11,8 +13,12 @@ from api_client import (
     search_recipes,
     get_tags,
 )
+from auth import auth
 
 app = Flask(__name__)
+app.secret_key = os.getenv("SECRET_KEY") or secrets.token_hex(32)
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.register_blueprint(auth)
 
 
 def parse_ingredients(raw):

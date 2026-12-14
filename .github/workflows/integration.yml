@@ -1,4 +1,4 @@
-name: Backend Integration
+name: Application Integration
 
 on:
   push:
@@ -35,11 +35,14 @@ jobs:
       - name: Validate isolated Compose configuration
         run: docker compose config --quiet
 
-      - name: Build and start MongoDB, sample importer and API
+      - name: Build and start MongoDB, sample importer, API and web app
         run: docker compose up --build --wait --wait-timeout 180
 
       - name: Run API smoke test against real MongoDB
         run: docker compose exec -T recommender python /tools/smoke_test.py
+
+      - name: Test complete web app flow through the real API and database
+        run: docker compose exec -T web-app python /checks/test_web_flow.py WebFlowTests -v
 
       - name: Verify sample data and indexes before reimport
         run: |
@@ -56,6 +59,23 @@ jobs:
 
       - name: Check API again after reimport
         run: docker compose exec -T recommender python /tools/smoke_test.py
+
+      - name: Check web app flow again after reimport
+        run: docker compose exec -T web-app python /checks/test_web_flow.py WebFlowTests -v
+
+      - name: Stop only the isolated API for outage checks
+        id: stop_api
+        run: docker compose stop recommender
+
+      - name: Verify friendly web errors during API outage
+        run: docker compose exec -T -e EXPECT_API_UNAVAILABLE=1 web-app python /checks/test_web_flow.py ApiUnavailableTests -v
+
+      - name: Restore isolated API even if outage checks fail
+        if: ${{ always() && steps.stop_api.outcome == 'success' }}
+        run: docker compose up --no-deps --wait --wait-timeout 90 recommender
+
+      - name: Verify web flow recovers without restarting the web app
+        run: docker compose exec -T web-app python /checks/test_web_flow.py WebFlowTests -v
 
       - name: Collect container status and logs
         if: always()

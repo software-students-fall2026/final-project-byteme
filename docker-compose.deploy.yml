@@ -1,4 +1,4 @@
-# Image-only recommender release. Run with tools/deploy.py on the Docker host.
+# Image-only web app and recommender release. Run with tools/deploy.py.
 services:
   recommender:
     image: ${RECOMMENDER_IMAGE:?Select a release with tools/deploy.py --image}
@@ -10,6 +10,26 @@ services:
       - "127.0.0.1:${API_PORT:-8000}:8000"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=6)"]
+      interval: 5s
+      timeout: 10s
+      retries: 12
+      start_period: 10s
+
+  web-app:
+    image: ${WEB_APP_IMAGE:?Select a web release with tools/deploy.py --web-image}
+    restart: unless-stopped
+    depends_on:
+      recommender:
+        condition: service_healthy
+    environment:
+      RECOMMENDER_URL: http://recommender:8000
+      MONGO_URI: ${MONGO_URI:?Set MONGO_URI in the deployment environment file}
+      MONGO_DB: ${MONGO_DB:-recipes_app}
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in the deployment environment file}
+    ports:
+      - "127.0.0.1:${WEB_PORT:-5000}:5000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=5)"]
       interval: 5s
       timeout: 10s
       retries: 12

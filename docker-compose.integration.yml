@@ -1,4 +1,4 @@
-# Disposable backend integration stack. No published ports or Atlas credentials.
+# Disposable full application integration stack. No published ports or Atlas credentials.
 services:
   mongo:
     image: mongo:7
@@ -39,6 +39,27 @@ services:
       - ./tools:/tools:ro
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=6)"]
+      interval: 5s
+      timeout: 10s
+      retries: 12
+      start_period: 10s
+
+  web-app:
+    build: ./web-app
+    depends_on:
+      mongo:
+        condition: service_healthy
+      recommender:
+        condition: service_healthy
+    environment:
+      RECOMMENDER_URL: http://recommender:8000
+      MONGO_URI: mongodb://mongo:27017
+      MONGO_DB: integration_recipes
+      SECRET_KEY: integration-secret-key
+    volumes:
+      - ./integration/test_web_flow.py:/checks/test_web_flow.py:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=5)"]
       interval: 5s
       timeout: 10s
       retries: 12

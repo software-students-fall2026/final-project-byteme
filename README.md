@@ -2,7 +2,7 @@
 
 [![Importer CI/CD](https://github.com/software-students-fall2026/final-project-byteme/actions/workflows/importer.yml/badge.svg)](https://github.com/software-students-fall2026/final-project-byteme/actions/workflows/importer.yml)
 [![Recommender CI/CD](https://github.com/software-students-fall2026/final-project-byteme/actions/workflows/recommender.yml/badge.svg)](https://github.com/software-students-fall2026/final-project-byteme/actions/workflows/recommender.yml)
-[![Backend Integration](https://github.com/software-students-fall2026/final-project-byteme/actions/workflows/integration.yml/badge.svg)](https://github.com/software-students-fall2026/final-project-byteme/actions/workflows/integration.yml)
+[![Application Integration](https://github.com/software-students-fall2026/final-project-byteme/actions/workflows/integration.yml/badge.svg)](https://github.com/software-students-fall2026/final-project-byteme/actions/workflows/integration.yml)
 
 Find recipes using ingredients you already have, filter by cooking time, rating,
 and calories, and combine missing ingredients into a shopping list.
@@ -16,6 +16,7 @@ and calories, and combine missing ingredients into a shopping list.
 | [Recommender](recommender/README.md) | Rank recipes and build shopping lists through a Python API | Implemented |
 | Web app | Ingredient input, results, recipe details, shopping list pages | Pending integration into this checkout |
 | DigitalOcean deployment | Run the API and web app online | Pending |
+| `SECRET_KEY` | Local-only value in default Compose; required for deployment | Signs web app login sessions |
 
 The API documentation at `/docs` is available for development; the planned web
 app has not yet been added. See [HANDOFF.md](HANDOFF.md) for the API contract and
@@ -167,11 +168,13 @@ The tool also accepts an API URL, custom ingredients and a per-request timeout.
 See [tools/README.md](tools/README.md) for options, exit codes and standalone tests.
 It uses no database credentials and does not change application data.
 
-## Backend integration workflow
+## Application integration workflow
 
-The [backend integration checks](integration/README.md) build the MongoDB,
-importer and recommender containers, run the API smoke test, validate sample
-records and indexes, and verify that a repeated import preserves the data.
+The [application integration checks](integration/README.md) build MongoDB,
+importer, recommender and web containers. They exercise the complete web form,
+results, details and shopping-list flow, plus filters, search and error pages.
+They also validate sample records/indexes, verify repeat imports, and check that
+the web app handles an API outage and recovers afterward.
 They use disposable local data, need no cloud credentials, and publish no host
 ports. Container logs and snapshots are retained as workflow artifacts for
 troubleshooting. See the integration guide for matching local commands.
@@ -196,10 +199,19 @@ Still to complete before submission:
 - Verify the full user flow and provide real configuration privately to course
   admins through the required course channel.
 
-## Deploy a published recommender image
+## Deploy published web app and recommender images
 
 The [deployment guide](deployment/README.md) describes the image-only Compose
-configuration and tested deployment command. It validates private settings,
-pulls an explicit release tag or digest, and waits for database readiness.
-Use its dry-run mode to check settings before changing containers. Hosting,
-HTTPS, web app deployment and automatic remote deployment still need setup.
+configuration and tested deployment command. Select both releases with `--image`
+and `--web-image`. It validates private settings, pulls both images before
+startup, connects the web app to the API internally, and waits for both health
+checks. Use its dry-run mode before changing containers. Hosting, public HTTPS,
+and automatic remote deployment still need setup.
+
+## Optional production HTTPS routing
+
+The [HTTPS guide](deployment/HTTPS.md) configures Caddy in front of the web app
+and API with separate hostnames. Enable it with `tools/deploy.py --https` after
+setting up a server, DNS and the required environment variables. The included
+TLS tests use an isolated private CA; real public HTTPS must still be verified
+on the deployment host.

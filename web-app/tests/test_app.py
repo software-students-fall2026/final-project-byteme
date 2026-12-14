@@ -20,6 +20,8 @@ def client():
         return_value={"tags": []},
     ):
         with app.test_client() as test_client:
+            with test_client.session_transaction() as session:
+                session["username"] = "tester"
             yield test_client
 
 

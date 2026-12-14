@@ -12,9 +12,15 @@ from unittest.mock import patch
 from tools import deploy
 
 IMAGE = "example/byteme-recommender:release-123"
+WEB_IMAGE = "example/byteme-web-app:release-456"
 
 
-def configuration(uri="mongodb://mongo:27017", image=IMAGE):
+def configuration(
+    uri="mongodb://mongo:27017",
+    image=IMAGE,
+    web_image=WEB_IMAGE,
+    api_url="http://recommender:8000",
+):
     """Resolved Compose data contains dummy credentials only."""
     return json.dumps(
         {
@@ -22,7 +28,11 @@ def configuration(uri="mongodb://mongo:27017", image=IMAGE):
                 "recommender": {
                     "image": image,
                     "environment": {"MONGO_URI": uri},
-                }
+                },
+                "web-app": {
+                    "image": web_image,
+                    "environment": {"RECOMMENDER_URL": api_url},
+                },
             }
         }
     )
@@ -40,7 +50,14 @@ class DeploymentTests(unittest.TestCase):
 
     def invoke(self, extra=None, side_effect=None):
         """Capture CLI output and substitute Docker's process results."""
-        argv = ["--image", IMAGE, "--env-file", str(self.env_file)] + (extra or [])
+        argv = [
+            "--image",
+            IMAGE,
+            "--web-image",
+            WEB_IMAGE,
+            "--env-file",
+            str(self.env_file),
+        ] + (extra or [])
         out, err = io.StringIO(), io.StringIO()
         results = side_effect or [
             subprocess.CompletedProcess([], 0, configuration(), ""),
@@ -58,13 +75,13 @@ class DeploymentTests(unittest.TestCase):
             extra=["--wait-timeout", "45", "--project", "test-deploy"]
         )
         self.assertEqual((code, err), (0, ""))
-        self.assertIn("recommender is healthy", out)
+        self.assertIn("recommender and web app are healthy", out)
         calls = runner.call_args_list
         self.assertEqual(len(calls), 3)
         self.assertEqual(calls[0].args[0][-3:], ["config", "--format", "json"])
-        self.assertEqual(calls[1].args[0][-2:], ["pull", "recommender"])
+        self.assertEqual(calls[1].args[0][-3:], ["pull", "recommender", "web-app"])
         self.assertEqual(
-            calls[2].args[0][-9:],
+            calls[2].args[0][-10:],
             [
                 "up",
                 "--detach",
@@ -75,6 +92,7 @@ class DeploymentTests(unittest.TestCase):
                 "--wait-timeout",
                 "45",
                 "recommender",
+                "web-app",
             ],
         )
         self.assertEqual(calls[2].kwargs["timeout"], 75)
@@ -82,6 +100,7 @@ class DeploymentTests(unittest.TestCase):
             self.assertIn(str(self.env_file.resolve()), call.args[0])
             self.assertIn("test-deploy", call.args[0])
             self.assertEqual(call.kwargs["env"]["RECOMMENDER_IMAGE"], IMAGE)
+            self.assertEqual(call.kwargs["env"]["WEB_APP_IMAGE"], WEB_IMAGE)
             self.assertTrue(call.kwargs["capture_output"])
             self.assertTrue(call.kwargs["check"])
             self.assertNotIn("shell", call.kwargs)
@@ -195,6 +214,38 @@ class DeploymentTests(unittest.TestCase):
                 self.assertIn("Invalid deployment settings", err)
                 self.assertEqual(runner.call_count, 1)
 
+    def test_invalid_web_configuration_stops_before_pulling(self):
+        """A missing web service, wrong release or localhost API route cannot deploy."""
+        missing = json.loads(configuration())
+        del missing["services"]["web-app"]
+        for raw in [
+            json.dumps(missing),
+            configuration(web_image="other/web:v1"),
+            configuration(api_url="http://localhost:8000"),
+        ]:
+            with self.subTest(raw=raw):
+                code, out, err, runner = self.invoke(
+                    side_effect=[subprocess.CompletedProcess([], 0, raw, "")]
+                )
+                self.assertEqual(code, 1)
+                self.assertIn("Invalid deployment settings", err)
+                self.assertNotIn("Deployment succeeded", out)
+                self.assertEqual(runner.call_count, 1)
+
+    def test_web_image_accepts_an_independent_digest(self):
+        """The two images need not use identical release tags or commit SHAs."""
+        web_image = "example/web-app@sha256:" + "b" * 64
+        code, _, _, runner = self.invoke(
+            extra=["--web-image", web_image, "--dry-run"],
+            side_effect=[
+                subprocess.CompletedProcess(
+                    [], 0, configuration(web_image=web_image), ""
+                )
+            ],
+        )
+        self.assertEqual(code, 0)
+        self.assertEqual(runner.call_args.kwargs["env"]["WEB_APP_IMAGE"], web_image)
+
     def test_resolved_credentials_are_never_printed(self):
         """Even a successful validation must not print its resolved secret values."""
         raw = configuration(uri="mongodb+srv://user:SECRET@example.mongodb.net/")
@@ -233,6 +284,16 @@ class DeploymentTests(unittest.TestCase):
             for value in ["0", "3601", "bad"]
         ]
         bad += [["--image", IMAGE, "--project", "Bad/Project"]]
+        bad = [argv + ["--web-image", WEB_IMAGE] for argv in bad]
+        bad += [["--image", IMAGE]]
+        bad += [
+            ["--image", IMAGE, "--web-image", image]
+            for image in [
+                "example/web-app",
+                "example/web-app:latest",
+                "example/web-app@sha256:bad",
+            ]
+        ]
         for argv in bad:
             with self.subTest(argv=argv), patch.object(
                 deploy.subprocess, "run"

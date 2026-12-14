@@ -13,7 +13,7 @@ secrets. It does not publish images or deploy services.
 2. MongoDB becomes healthy, the sample importer completes, and the API becomes ready.
 3. The smoke tool checks health, readiness, recommendations, recipe details, and
    shopping-list consistency against the actual API and database.
-4. The collection contains exactly the five bundled sample recipes, with names,
+4. The collection contains exactly the 30 bundled sample recipes, with names,
    cooking times, ratings, normalized ingredients, steps and calories. The unique
    recipe ID index and ingredient lookup index must exist.
 5. A second import produces the same recipe documents without duplicates or
@@ -22,7 +22,7 @@ secrets. It does not publish images or deploy services.
 
 The script `verify_sample_import.js` is run by `mongosh`, not Node.js, against
 `integration_recipes`. If the bundled samples change, update its explicit
-five-recipe expectation with the dataset change.
+30-recipe expectation with the dataset change.
 
 ## Isolation and diagnostics
 

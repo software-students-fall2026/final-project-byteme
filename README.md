@@ -41,7 +41,7 @@ If you already have a private `.env`, preserve it rather than overwriting it.
 docker compose up --build
 ```
 
-This starts MongoDB, imports five bundled recipes with nutrition, and starts the
+This starts MongoDB, imports 30 bundled recipes with nutrition, and starts the
 API after the import succeeds. The default Compose file always uses its local
 MongoDB container, even if `.env` contains an Atlas `MONGO_URI`.
 

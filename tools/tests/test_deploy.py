@@ -38,8 +38,8 @@ def configuration(
     )
 
 
-class DeploymentTests(unittest.TestCase):
-    """Check ordering, failure isolation, argument safety and credential redaction."""
+class DeploymentTestCase(unittest.TestCase):
+    """Shared CLI fixtures for deployment orchestration tests."""
 
     def setUp(self):
         """Use a private temporary example instead of any real environment file."""
@@ -68,6 +68,10 @@ class DeploymentTests(unittest.TestCase):
             with redirect_stdout(out), redirect_stderr(err):
                 code = deploy.main(argv)
         return code, out.getvalue(), err.getvalue(), runner
+
+
+class DeploymentTests(DeploymentTestCase):
+    """Check ordering, failure isolation, argument safety and credential redaction."""
 
     def test_success_validates_then_pulls_then_waits(self):
         """A successful exit is possible only after the health-gated up command."""
@@ -304,6 +308,138 @@ class DeploymentTests(unittest.TestCase):
                     deploy.main(argv)
                 self.assertEqual(error.exception.code, 2)
                 runner.assert_not_called()
+
+
+class HttpsDeploymentTests(DeploymentTestCase):
+    """Verify the optional proxy does not change the default two-service deployment."""
+
+    def https_configuration(self, **changes):
+        """Use dummy public-shaped domains without making network requests."""
+        settings = json.loads(configuration())
+        settings["services"]["reverse-proxy"] = {
+            "environment": {
+                "APP_DOMAIN": "recipes.byteme.org",
+                "API_DOMAIN": "api.byteme.org",
+                "ACME_EMAIL": "ops@byteme.org",
+                **changes,
+            }
+        }
+        return json.dumps(settings)
+
+    def https_invoke(self, extra=None, **changes):
+        """Return resolved proxy settings before any mocked pull/start commands."""
+        return self.invoke(
+            extra=["--https"] + (extra or []),
+            side_effect=[
+                subprocess.CompletedProcess(
+                    [], 0, self.https_configuration(**changes), ""
+                ),
+                subprocess.CompletedProcess([], 0, "", ""),
+                subprocess.CompletedProcess([], 0, "", ""),
+            ],
+        )
+
+    def test_https_pulls_and_starts_proxy_after_configuration_validation(self):
+        """The override and proxy are included only when HTTPS is requested."""
+        code, out, err, runner = self.https_invoke()
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn("verify public HTTPS", out)
+        self.assertEqual(runner.call_count, 3)
+        for call in runner.call_args_list:
+            self.assertIn(str(deploy.ROOT / "docker-compose.https.yml"), call.args[0])
+        self.assertEqual(
+            runner.call_args_list[1].args[0][-4:],
+            ["pull", "recommender", "web-app", "reverse-proxy"],
+        )
+        self.assertEqual(
+            runner.call_args.args[0][-3:], ["recommender", "web-app", "reverse-proxy"]
+        )
+
+    def test_https_dry_run_does_not_pull_or_start_proxy(self):
+        """Dry runs validate domains and contact email without certificate requests."""
+        code, out, _, runner = self.https_invoke(extra=["--dry-run"])
+        self.assertEqual(code, 0)
+        self.assertEqual(runner.call_count, 1)
+        self.assertNotIn("Reverse proxy is running", out)
+
+    def test_https_rejects_invalid_or_example_domains(self):
+        """Reject IP addresses, protocols, paths, wildcards and local/example names."""
+        for domain in [
+            None,
+            "",
+            "localhost",
+            "127.0.0.1",
+            "::1",
+            "app.local",
+            "app.internal",
+            "recipes.example.com",
+            "https://recipes.byteme.org",
+            "app.byteme.org/path",
+            "app.byteme.org:443",
+            "*.byteme.org",
+            "app.byteme.test",
+            "bad label.byteme.org",
+            "-bad.byteme.org",
+            "a" * 64 + ".org",
+            "x." * 130 + "org",
+        ]:
+            with self.subTest(domain=domain):
+                code, _, err, runner = self.https_invoke(APP_DOMAIN=domain)
+                self.assertEqual(code, 1)
+                self.assertIn("Invalid HTTPS settings", err)
+                self.assertEqual(runner.call_count, 1)
+
+    def test_https_requires_distinct_hostnames(self):
+        """Case differences must not configure both routes for the same host."""
+        code, _, err, runner = self.https_invoke(API_DOMAIN="Recipes.ByteMe.Org")
+        self.assertEqual(code, 1)
+        self.assertIn("distinct APP_DOMAIN/API_DOMAIN", err)
+        self.assertEqual(runner.call_count, 1)
+
+    def test_https_rejects_invalid_or_example_email(self):
+        """Do not pass copied placeholders or malformed email into Caddy config."""
+        for email in [
+            None,
+            "",
+            "no-at-sign",
+            "admin@example.com",
+            "admin@localhost",
+            "admin@byteme.org\n}",
+        ]:
+            with self.subTest(email=email):
+                code, _, err, runner = self.https_invoke(ACME_EMAIL=email)
+                self.assertEqual(code, 1)
+                self.assertIn("Invalid HTTPS settings", err)
+                self.assertEqual(runner.call_count, 1)
+
+    def test_https_requires_proxy_settings(self):
+        """Stale Compose output must fail instead of deploying without the proxy."""
+        code, _, err, runner = self.invoke(
+            extra=["--https"],
+            side_effect=[subprocess.CompletedProcess([], 0, configuration(), "")],
+        )
+        self.assertEqual(code, 1)
+        self.assertIn("Invalid HTTPS settings", err)
+        self.assertEqual(runner.call_count, 1)
+
+    def test_https_requires_all_configuration_files(self):
+        """A missing Caddyfile fails before Docker can create an empty mount directory."""
+        root = Path(self.temp.name)
+        (root / "docker-compose.deploy.yml").touch()
+        with patch.object(deploy, "ROOT", root):
+            code, _, err, runner = self.invoke(extra=["--https"])
+        self.assertEqual(code, 1)
+        self.assertIn("proxy configuration is missing", err)
+        runner.assert_not_called()
+
+    def test_https_skip_pull_starts_all_three_cached_services(self):
+        """Offline mode still waits for proxy and application health checks."""
+        code, _, _, runner = self.https_invoke(extra=["--skip-pull"])
+        self.assertEqual(code, 0)
+        self.assertEqual(runner.call_count, 2)
+        self.assertEqual(
+            runner.call_args.args[0][-3:], ["recommender", "web-app", "reverse-proxy"]
+        )
 
 
 if __name__ == "__main__":

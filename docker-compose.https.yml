@@ -1,0 +1,39 @@
+# Add to docker-compose.deploy.yml with tools/deploy.py --https.
+services:
+  # Only the proxy is public; backends keep their base localhost bindings.
+  recommender:
+    environment:
+      FORWARDED_ALLOW_IPS: "*"
+  web-app:
+    environment:
+      FORWARDED_ALLOW_IPS: "*"
+  reverse-proxy:
+    image: caddy:2.11.9-alpine
+    restart: unless-stopped
+    depends_on:
+      recommender:
+        condition: service_healthy
+      web-app:
+        condition: service_healthy
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?Set the public web hostname for HTTPS}
+      API_DOMAIN: ${API_DOMAIN:?Set the public API hostname for HTTPS}
+      ACME_EMAIL: ${ACME_EMAIL:?Set the certificate account contact email}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deployment/proxy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./deployment/proxy/routes.caddy:/etc/caddy/routes.caddy:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1:2019/config/"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+volumes:
+  caddy-data:
+  caddy-config:

@@ -1,10 +1,10 @@
 # Deploy web app and recommender releases
 
-`tools/deploy.py` runs selected, published web app and recommender images on the current
-Docker host. It is intended to be run on the eventual DigitalOcean server, or on a local
-Docker host for testing. It does not provision cloud resources, connect over SSH, import
-recipes, or configure public HTTPS. No GitHub Secrets or DigitalOcean account are needed
-for its unit tests.
+`tools/deploy.py` runs selected, published web app and recommender images on the
+current Docker host. It is intended for the eventual DigitalOcean server or a
+local test host. It does not provision cloud resources, connect over SSH, or
+import recipes. Optional public HTTPS is configured through [HTTPS.md](HTTPS.md)
+once the server and DNS are ready. Its unit tests need no cloud credentials.
 
 ## Configuration files
 
@@ -13,11 +13,12 @@ for its unit tests.
 | `docker-compose.yml` | Build and run the local development stack |
 | `docker-compose.production.yml` | Build importer/API locally against Atlas |
 | `docker-compose.deploy.yml` | Run selected published API and web images without building |
+| `docker-compose.https.yml` | Optional HTTPS layer added to the image deployment |
 
 Use the image-only file on the deployment host. It runs the API and web app, creates no
 MongoDB container, and binds both services to `127.0.0.1`. The API is at port 8000 and
-the web app at port 5000 by default. A future reverse proxy can provide public HTTPS
-access. Do not merge the Compose files.
+the web app at port 5000 by default. Use the optional [HTTPS layer](HTTPS.md) for public access.
+Combine only the files documented for that mode.
 
 The web app starts after API readiness succeeds and connects over the internal Compose
 network at `http://recommender:8000`. Database credentials are passed only to the
@@ -134,6 +135,14 @@ redaction. The Deployment Tools workflow checks formatting, lint and at least 80
 coverage.
 
 Still required for online delivery: agree on hosting cost, provision the server,
-configure Atlas access and HTTPS, publish the release image, run the command on that
+configure Atlas access, activate HTTPS, publish the release images, run the command on that
 host, wire it into automatic deployment, and verify the full user flow. This PR does not
 carry out those external actions.
+
+## Optional production HTTPS
+
+Use `--https` to add the Caddy proxy, with distinct `APP_DOMAIN`/`API_DOMAIN`
+values and `ACME_EMAIL` in the private environment file. Both application images
+remain required. See [HTTPS.md](HTTPS.md) for DNS/firewall requirements, certificate
+persistence, dry runs, local TLS tests and public verification. The proxy health
+check does not certify that public certificates have been issued.

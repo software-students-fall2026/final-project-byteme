@@ -1,0 +1,10 @@
+(web_routes) {
+	reverse_proxy web-app:5000 {
+		header_up -X-Forwarded-Ssl
+		header_up -X-Forwarded-Protocol
+	}
+}
+
+(api_routes) {
+	reverse_proxy recommender:8000
+}

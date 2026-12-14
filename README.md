@@ -204,3 +204,11 @@ and `--web-image`. It validates private settings, pulls both images before
 startup, connects the web app to the API internally, and waits for both health
 checks. Use its dry-run mode before changing containers. Hosting, public HTTPS,
 and automatic remote deployment still need setup.
+
+## Optional production HTTPS routing
+
+The [HTTPS guide](deployment/HTTPS.md) configures Caddy in front of the web app
+and API with separate hostnames. Enable it with `tools/deploy.py --https` after
+setting up a server, DNS and the required environment variables. The included
+TLS tests use an isolated private CA; real public HTTPS must still be verified
+on the deployment host.

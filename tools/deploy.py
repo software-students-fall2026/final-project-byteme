@@ -1,6 +1,7 @@
 """Deploy selected web app and recommender images on the current Docker host."""
 
 import argparse
+import ipaddress
 import json
 import os
 from pathlib import Path
@@ -111,6 +112,56 @@ def validate_configuration(raw, image, web_image):
             "Invalid deployment settings; check both images, internal API URL "
             "and database placeholders"
         ) from error
+    return services
+
+
+def public_hostname(value):
+    """Accept explicit DNS hostnames, excluding IPs, examples and local-only names."""
+    if not isinstance(value, str) or len(value) > 253:
+        return False
+    hostname = value.lower()
+    labels = hostname.split(".")
+    if len(labels) < 2 or not all(
+        re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label) for label in labels
+    ):
+        return False
+    if labels[-1] in {"test", "invalid", "example", "localhost", "local", "internal"}:
+        return False
+    if any(
+        hostname == example or hostname.endswith("." + example)
+        for example in ("example.com", "example.org", "example.net")
+    ):
+        return False
+    try:
+        ipaddress.ip_address(hostname)
+    except ValueError:
+        return True
+    return False
+
+
+def validate_https(services):
+    """Require separate real hostnames and a usable ACME contact before deployment."""
+    try:
+        settings = services["reverse-proxy"]["environment"]
+        app_domain, api_domain = settings["APP_DOMAIN"], settings["API_DOMAIN"]
+        email = settings["ACME_EMAIL"]
+        if (
+            not public_hostname(app_domain)
+            or not public_hostname(api_domain)
+            or app_domain.lower() == api_domain.lower()
+        ):
+            raise ValueError("Invalid hostname")
+        if not isinstance(email, str) or not re.fullmatch(
+            r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,63}", email
+        ):
+            raise ValueError("Invalid email")
+        if not public_hostname(email.rsplit("@", 1)[1]):
+            raise ValueError("Example email")
+    except (KeyError, TypeError, ValueError) as error:
+        raise DeploymentError(
+            "Invalid HTTPS settings; set distinct APP_DOMAIN/API_DOMAIN hostnames "
+            "and a real ACME_EMAIL instead of examples"
+        ) from error
 
 
 def deploy(args):
@@ -138,22 +189,35 @@ def deploy(args):
         "--file",
         str(compose_file),
     ]
+    services = ["recommender", "web-app"]
+    if args.https:
+        required = [
+            ROOT / "docker-compose.https.yml",
+            ROOT / "deployment/proxy/Caddyfile",
+            ROOT / "deployment/proxy/routes.caddy",
+        ]
+        if not all(path.is_file() for path in required):
+            raise DeploymentError(
+                "HTTPS Compose file or proxy configuration is missing"
+            )
+        command += ["--file", str(required[0])]
+        services.append("reverse-proxy")
     raw = compose_command(
         command + ["config", "--format", "json"],
         environment,
         30,
         "Configuration validation",
     )
-    validate_configuration(raw, args.image, args.web_image)
+    settings = validate_configuration(raw, args.image, args.web_image)
+    if args.https:
+        validate_https(settings)
     print("Deployment configuration is valid.")
     if args.dry_run:
         print("Dry run: no images pulled and no containers changed.")
         return
     if not args.skip_pull:
         print("Pulling both selected release images...")
-        compose_command(
-            command + ["pull", "recommender", "web-app"], environment, 300, "Image pull"
-        )
+        compose_command(command + ["pull"] + services, environment, 300, "Image pull")
     print(
         "Starting recommender and web app; waiting for both services to be healthy..."
     )
@@ -168,14 +232,17 @@ def deploy(args):
             "--wait",
             "--wait-timeout",
             str(args.wait_timeout),
-            "recommender",
-            "web-app",
-        ],
+        ]
+        + services,
         environment,
         args.wait_timeout + 30,
         "Service startup/readiness",
     )
     print("Deployment succeeded: recommender and web app are healthy.")
+    if args.https:
+        print(
+            "Reverse proxy is running; verify public HTTPS and certificate issuance separately."
+        )
 
 
 def main(argv=None):
@@ -188,6 +255,9 @@ def main(argv=None):
     parser.add_argument("--env-file", default=str(ROOT / ".env.deploy"))
     parser.add_argument("--project", type=project_name, default="byteme-production")
     parser.add_argument("--wait-timeout", type=wait_seconds, default=120)
+    parser.add_argument(
+        "--https", action="store_true", help="Enable the public HTTPS reverse proxy"
+    )
     parser.add_argument(
         "--dry-run",
         action="store_true",

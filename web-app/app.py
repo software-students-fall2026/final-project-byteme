@@ -167,7 +167,9 @@ def build_shopping_payload(form):
     if len(recipe_ids) > 20:
         raise ValueError("Please select no more than 20 recipes.")
 
-    ingredients = [item.strip() for item in form.getlist("have") if item.strip()]
+    ingredients = [
+        item for raw in form.getlist("have") for item in parse_ingredients(raw)
+    ]
 
     return {
         "recipe_ids": recipe_ids,
@@ -203,16 +205,20 @@ def shopping_list():
             error.status_code,
         )
 
+    recipes = data.get("recipes", [])
+
     return render_template(
         "shopping_list.html",
         items=data["items"],
         recipe_count=data["recipe_count"],
+        recipes=recipes,
+        recipe_links={recipe["name"]: recipe["recipe_id"] for recipe in recipes},
     )
 
 
 @app.get("/search")
 def search():
-    """Search recipes by name."""
+    """Search recipes by name or ingredient."""
     query = request.args.get("q", "").strip()
 
     if not query or len(query) > 100:

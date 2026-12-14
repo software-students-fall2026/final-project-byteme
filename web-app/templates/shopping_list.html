@@ -9,6 +9,17 @@
     <p>
         Generated for {{ recipe_count }} selected recipe(s).
     </p>
+    
+    {% if recipes %}
+    <p>
+        <strong>Selected Recipes:</strong>
+            
+        {% for recipe in recipes %}
+        <a href="{{ url_for('recipe_detail', recipe_id=recipe['recipe_id']) }}">{{ recipe.name | title }}</a>{% if not loop.last %}, {% endif %}
+        {% endfor %}
+    </p>
+    {% endif %}
+    
 
     {% if not items %}
 
@@ -37,7 +48,7 @@
         <p>
             Used in:
 
-            {{ item.used_in | join(', ') }}
+            {{ item.used_in | join(', ')}}
         </p>
 
     </article>

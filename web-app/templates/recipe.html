@@ -82,6 +82,33 @@
 
 </section>
 
+<section>
+
+    <h3>Shopping List</h3>
+
+    <form action="{{ url_for('shopping_list') }}" method="post">
+
+        <input name="recipe_ids" type="hidden" value="{{ recipe.recipe_id }}">
+
+        <label>
+            Ingredients you already own (optional)
+
+            <input name="have" type="text" placeholder="eggs, olive oil">
+        
+        </label>
+
+        <label>
+            <input name="assume_pantry" type="checkbox" value="true" checked>
+            
+            Assume pantry staples are available.
+        </label>
+
+        <button type="submit">Add to Shopping List</button>
+    
+    </form>
+
+</section>
+
 <p>
     <a href="{{ url_for('index') }}">Back to home</a>
 </p>

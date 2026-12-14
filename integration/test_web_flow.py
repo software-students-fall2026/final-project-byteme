@@ -7,9 +7,11 @@ import re
 import unittest
 from urllib.error import HTTPError
 from urllib.parse import urlencode
-from urllib.request import Request, urlopen
+from urllib.request import HTTPCookieProcessor, Request, build_opener
+import uuid
 
 BASE_URL = os.getenv("WEB_BASE_URL", "http://127.0.0.1:5000").rstrip("/")
+PASSWORD = "integration-pass-123"
 
 
 class Page(HTMLParser):
@@ -67,12 +69,37 @@ class Page(HTMLParser):
 class WebTestCase(unittest.TestCase):
     """Helpers make real requests; no Flask test client or mocked API is used."""
 
+    sign_up = True
+
+    @classmethod
+    def setUpClass(cls):
+        """Keep cookies per test class, and by default, sign up a fresh user."""
+        super().setUpClass()
+        cls.opener = build_opener(HTTPCookieProcessor())
+        if cls.sign_up:
+            cls.register_user()
+
+    @classmethod
+    def register_user(cls):
+        """Register a new user for testing purposes."""
+        username = "testuser_" + uuid.uuid4().hex[:12]
+        payload = urlencode({"username": username, "password": PASSWORD}).encode()
+        request = Request(
+            BASE_URL + "/register",
+            data=payload,
+        )
+        response = cls.opener.open(request, timeout=30)
+        with response:
+            html = response.read().decode("utf-8")
+        if f"Hi, {username}" not in Page(html).text:
+            raise AssertionError(f"Sign up did not log in {username}")
+
     def request_page(self, path, data=None, expected=200):
         self.assertTrue(path.startswith("/") and not path.startswith("//"))
         payload = None if data is None else urlencode(data, doseq=True).encode()
         request = Request(BASE_URL + path, data=payload)
         try:
-            response = urlopen(request, timeout=30)
+            response = self.opener.open(request, timeout=30)
         except HTTPError as error:
             response = error
         with response:
@@ -253,6 +280,18 @@ class WebFlowTests(WebTestCase):
             with self.subTest(path=path, fields=fields):
                 page = self.request_page(path, fields, expected=status)
                 self.assertIn(message, page.text)
+
+
+class LoginRequiredTests(WebTestCase):
+    """Tests for pages that require login."""
+
+    sign_up = False
+
+    def test_shopping_list_requires_login(self):
+        """Accessing the shopping list without being logged in redirects to login."""
+        page = self.request_page("/shopping-list", {"recipe_ids": "2"})
+        self.form(page, "/login")
+        self.assertNotIn("Generated for", page.text)
 
 
 @unittest.skipUnless(

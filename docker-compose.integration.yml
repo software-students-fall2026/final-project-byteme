@@ -47,10 +47,15 @@ services:
   web-app:
     build: ./web-app
     depends_on:
+      mongo:
+        condition: service_healthy
       recommender:
         condition: service_healthy
     environment:
       RECOMMENDER_URL: http://recommender:8000
+      MONGO_URI: mongodb://mongo:27017
+      MONGO_DB: integration_recipes
+      SECRET_KEY: integration-secret-key
     volumes:
       - ./integration/test_web_flow.py:/checks/test_web_flow.py:ro
     healthcheck:

@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<section>
+
+    <h2>My Shopping List</h2>
+    
+    {% if not recipes %}
+    <p>
+        Your shopping list is empty. Find recipes and use "Save to My Shopping List" to save them here.
+    </p>
+    
+    {% else %}
+
+    <h3>Saved Recipes ({{ recipes | length }})</h3>
+    
+    <ul class="saved-recipes">
+            
+        {% for recipe in recipes %}
+        <li>
+            <a href="{{ url_for('recipe_detail', recipe_id=recipe.recipe_id) }}">{{ recipe.name | title }}</a>
+
+            <form action="{{ url_for('my_list.remove') }}" method="post" class="inline-form">
+                <input type="hidden" name="recipe_id" value="{{ recipe.recipe_id }}">
+                <button type="submit" class="button-secondary">Remove</button>
+            </form>
+        </li>        
+        {% endfor %}
+    </ul>
+
+    <form action="{{ url_for('my_list.clear') }}" method="post">
+        <button type="submit" class="button-secondary">Clear list</button>
+    </form>
+
+    {% endif %}
+</section>
+
+{% if recipes %}
+<section>
+    <h3> Ingredients To Buy</h3>
+
+    {% if not items %}
+
+    <p>
+        You have no ingredients to buy!
+    </p>
+
+    {% else %}
+
+    <p>
+        You need {{ items | length }} additional ingredient(s).
+    </p>
+
+    {% for item in items %}
+
+    <article>
+
+        <label>
+            <input type="checkbox">
+
+            <strong>
+                {{ item.ingredient | title }}
+            </strong>
+        </label>
+
+        <p>
+            Used in:
+
+            {{ item.used_in | join(', ')}}
+        </p>
+
+    </article>
+
+    {% endfor %}
+    {% endif %}
+
+</section>
+{% endif %}
+
+<a href="{{ url_for('index') }}">
+    Find more recipes
+</a>
+
+{% endblock %}

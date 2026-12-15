@@ -179,7 +179,7 @@ pylint *.py
 pytest --cov=. --cov-report=term-missing --cov-fail-under=80
 ```
 
-The web app tests mock the recommender API and use an in-memory database, so they do not need running services. 
+The web app tests mock the recommender API and use an in-memory database, so they do not need running services.
 
 ## API smoke test
 

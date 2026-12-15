@@ -226,7 +226,7 @@ def shopping_list():
 
 @app.get("/search")
 def search():
-    """Search recipes by name or ingredient."""
+    """Search recipes by name."""
     query = request.args.get("q", "").strip()
 
     if not query or len(query) > 100:

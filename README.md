@@ -2,6 +2,7 @@
 
 [![Importer CI/CD](https://github.com/software-students-fall2026/final-project-byteme/actions/workflows/importer.yml/badge.svg)](https://github.com/software-students-fall2026/final-project-byteme/actions/workflows/importer.yml)
 [![Recommender CI/CD](https://github.com/software-students-fall2026/final-project-byteme/actions/workflows/recommender.yml/badge.svg)](https://github.com/software-students-fall2026/final-project-byteme/actions/workflows/recommender.yml)
+[![Web App CI/CD](https://github.com/software-students-fall2026/final-project-byteme/actions/workflows/web-app.yml/badge.svg)](https://github.com/software-students-fall2026/final-project-byteme/actions/workflows/web-app.yml)
 [![Application Integration](https://github.com/software-students-fall2026/final-project-byteme/actions/workflows/integration.yml/badge.svg)](https://github.com/software-students-fall2026/final-project-byteme/actions/workflows/integration.yml)
 
 Find recipes using ingredients you already have, filter by cooking time, rating,
@@ -14,22 +15,18 @@ and calories, and combine missing ingredients into a shopping list.
 | [Importer](importer/README.md) | Clean CSV data, calculate ratings, load recipes and nutrition | Implemented |
 | MongoDB | Store recipe documents and search indexes | Local container or external Atlas cluster |
 | [Recommender](recommender/README.md) | Rank recipes and build shopping lists through a Python API | Implemented |
-| Web app | Ingredient input, results, recipe details, shopping list pages | Pending integration into this checkout |
+| Web app | Ingredient input, results, recipe details, shopping list pages | Implemented |
 | DigitalOcean deployment | Run the API and web app online | Pending |
-| `SECRET_KEY` | Local-only value in default Compose; required for deployment | Signs web app login sessions |
 
-The API documentation at `/docs` is available for development; the planned web
-app has not yet been added. See [HANDOFF.md](HANDOFF.md) for the API contract and
-remaining delivery checks.
+
+The API documentation at `/docs` is available for development. See [HANDOFF.md](HANDOFF.md) for the API contract and remaining delivery checks.
 
 ## Team
 
-- Tracy: importer, sample data, local environment and Part 1 packaging.
-- Emma: recommendation API and shopping list logic.
-- Jingjing: web application.
-- Uuree: deployment and project documentation.
-
-Before submission, add each teammate's verified GitHub profile link here.
+- [Tracy](https://github.com/TracyWang0904): importer, sample data, local environment and Part 1 packaging.
+- [Emma](https://github.com/emma6594): recommendation API and shopping list logic.
+- [Jingjing](https://github.com/JingjingWang129): web application.
+- [Uuree](https://github.com/Uuriii1003): deployment and project documentation.
 
 ## Run locally with sample data
 
@@ -43,24 +40,42 @@ docker compose up --build
 ```
 
 This starts MongoDB, imports 30 bundled recipes with nutrition, and starts the
-API after the import succeeds. The default Compose file always uses its local
+API and web app after the import succeeds. The default Compose file always uses its local
 MongoDB container, even if `.env` contains an Atlas `MONGO_URI`.
 
 - API: http://localhost:8000
 - Interactive API documentation: http://localhost:8000/docs
 - Process health: http://localhost:8000/health
 - Database readiness: http://localhost:8000/ready
+- Web app: http://localhost:5001
 
 Check services with `docker compose ps -a`. The importer should finish with exit
-code 0. The recommender should become healthy. Stop with `docker compose down`;
+code 0. The recommender and web app should become healthy. Stop with `docker compose down`;
 the MongoDB named volume retains the recipes.
+
+## Web App
+
+The web app is a Flask site that calls the recommender API for recipes and stores user accounts in MongoDB.
+
+### Functionalities
+
+- **Find recipes by ingredients**: enter what you have, optionally filter by cooking time, calories, excluded ingredients, minimum rating, and tags. Results will show a match percentage as well as ingredients you have and are missing.
+- **Search by name**: find a recipe by its name.
+- **View recipe details**: ingredients, steps, nutrition, and tags.
+- **Make a shopping list**: select recipes from the results, or use **Add to Shopping List** on a recipe page. The list combines missing ingredients, can skip ones you already own or common pantry staples, and links back to each selected recipe.
+- **Sign up or log in**: an account is required to make a shopping list.
+
+### Run It
+
+`docker compose up --build` from the repository root starts the web app as well as everything else. Open **http://localhost:5001**.
+
 
 ## Run against MongoDB Atlas
 
 Use the standalone `docker-compose.production.yml` instead of the default file.
 It runs no local MongoDB and does not run the importer automatically. This is
 preparation for deployment; it does not create a DigitalOcean server or public
-website, configure HTTPS, or deploy the future web app.
+website, configure HTTPS, or run the web app.
 
 1. Create an Atlas cluster and database user. Allow your computer's public IP
    in Atlas Network Access. Later, allow the deployment server's IP too.
@@ -105,13 +120,15 @@ contain placeholders only.
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `MONGO_URI` | Required by Atlas Compose; fixed local URI in default Compose | MongoDB connection string |
+| `MONGO_URI` | Required by Atlas Compose; fixed local URI in default Compose | MongoDB connection string for recipes and web app accounts |
 | `MONGO_DB` | `recipes_app` | Database name |
 | `RECIPE_DATA_DIR` | `./importer/sample_data` | Host directory containing both CSV files |
 | `MIN_RATINGS` | `1` in Compose | Minimum rating count; use `5` for full data |
 | `RECIPE_LIMIT` | `5000` | Maximum number of selected recipes |
 | `DATA_DIR` | `/data` inside Compose importer | Container path to CSV files |
 | `API_PORT` | `8000` in Atlas Compose | Localhost port for the Atlas-backed API |
+| `RECOMMENDER_URL` | `http://recommender:8000` in Compose | Address the web app uses to reach the API |
+| `SECRET_KEY` | Development value in local Compose; required for deployment | Signs web app login sessions. Generate with `python3 -c "import secrets; print(secrets.token_hex(32))"` |
 
 ## Import the full dataset
 
@@ -132,7 +149,7 @@ when valid; the current CSV validator does not require the nutrition column.
 
 ## Tests and lint
 
-Use Python 3.12 in separate virtual environments for the two services. From each
+Use Python 3.12 in separate virtual environments for each service. From each
 service directory, install its `requirements-dev.txt`, then run:
 
 ```sh
@@ -154,6 +171,15 @@ pytest --cov=app --cov-report=term-missing --cov-fail-under=80
 ```
 
 The recommender tests use mock databases; they do not need Atlas credentials.
+
+Web App, from `web-app/`:
+
+```sh
+pylint *.py
+pytest --cov=. --cov-report=term-missing --cov-fail-under=80
+```
+
+The web app tests mock the recommender API and use an in-memory database, so they do not need running services.
 
 ## API smoke test
 
@@ -181,17 +207,11 @@ troubleshooting. See the integration guide for matching local commands.
 
 ## CI/CD and delivery remaining
 
-The importer and recommender workflows run Black, Pylint, coverage checks and
-Docker builds for pushes and pull requests to `main`/`master`. Image publishing
-runs on pushes, using `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` GitHub Secrets.
-The configured image names are `<DOCKERHUB_USERNAME>/byteme-importer:latest` and
-`<DOCKERHUB_USERNAME>/byteme-recommender:latest`.
+The importer, recommender, and web app workflows run Black, Pylint, coverage checks and Docker builds for pushes and pull requests to `main`/`master`. Image publishing runs on pushes, using `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` GitHub Secrets.The configured image names are `<DOCKERHUB_USERNAME>/byteme-importer:latest`, `<DOCKERHUB_USERNAME>/byteme-recommender:latest` and `<DOCKERHUB_USERNAME>/byteme-web-app:latest`.
 
 Still to complete before submission:
 
 - Verify successful workflow runs and published images; add actual Docker Hub links.
-- Add the web app, its tests (at least 80% coverage), Dockerfile, Compose service,
-  and workflow badge.
 - Provision DigitalOcean after agreeing on cost; configure HTTPS and service routing.
 - Add automated deployment after successful main-branch builds and store
   deployment credentials in GitHub Secrets.

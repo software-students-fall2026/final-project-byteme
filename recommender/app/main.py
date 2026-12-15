@@ -157,7 +157,11 @@ def shopping_list(request: ShoppingListRequest):
 
     have = normalize_list(request.have)
     items = create_shopping_list(found, have, owned_staples(request.assume_pantry))
-    return {"recipe_count": len(found), "items": items}
+    recipe_links = sorted(
+        ({"recipe_id": r["recipe_id"], "name": r["name"]} for r in found),
+        key=lambda x: x["name"],
+    )
+    return {"recipe_count": len(found), "items": items, "recipes": recipe_links}
 
 
 @app.get("/tags")
@@ -178,10 +182,10 @@ def search_recipes(
     search: str = Query(min_length=1, max_length=100),
     limit: int = Query(20, ge=1, le=50),
 ):
-    """Search recipes by name or ingredient."""
+    """Search recipes by name."""
     term = search.strip()
     if not term:
-        raise HTTPException(status_code=422, detail="Provide a search term")
+        raise HTTPException(status_code=422, detail="Provide a recipe name")
     query = {"name": {"$regex": re.escape(term), "$options": "i"}}
     fields = {"_id": 0, "recipe_id": 1, "name": 1, "minutes": 1, "avg_rating": 1}
     found = list(

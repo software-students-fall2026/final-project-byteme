@@ -170,6 +170,15 @@ def test_shopping_list_pantry_option(client):
     assert "salt" in [item["ingredient"] for item in full["items"]]
 
 
+def test_shopping_list_includes_recipe_links(client):
+    """Each item in the shopping list includes links to the recipes it is used in."""
+    response = client.post("/shopping-list", json={"recipe_ids": [5, 1]})
+    assert response.json()["recipes"] == [
+        {"recipe_id": 5, "name": "grilled cheese"},
+        {"recipe_id": 1, "name": "simple pancakes"},
+    ]
+
+
 def test_recommendations_max_calories(client):
     """Recipes above the calorie limit are filtered out."""
     response = client.post(
@@ -277,4 +286,4 @@ def test_search_recipes_blank_search(client):
     """Search with a blank search term returns a 422 error."""
     response = client.get("/recipes", params={"search": "    "})
     assert response.status_code == 422
-    assert response.json()["detail"] == "Provide a search term"
+    assert response.json()["detail"] == "Provide a recipe name"

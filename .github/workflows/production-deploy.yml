@@ -1,0 +1,106 @@
+name: Production Deployment
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Never cancel an SSH session while it is updating production containers.
+concurrency:
+  group: production-deployment
+  cancel-in-progress: false
+
+jobs:
+  recommender:
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+    uses: ./.github/workflows/recommender.yml
+    secrets: inherit
+
+  web-app:
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+    uses: ./.github/workflows/web-app.yml
+    secrets: inherit
+
+  integration:
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+    uses: ./.github/workflows/integration.yml
+
+  deployment-tools:
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+    uses: ./.github/workflows/deployment-tools.yml
+
+  deploy:
+    needs: [recommender, web-app, integration, deployment-tools]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: https://${{ vars.APP_DOMAIN }}
+    env:
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+      DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+      DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      RELEASE_SHA: ${{ github.sha }}
+      APP_DOMAIN: ${{ vars.APP_DOMAIN }}
+      API_DOMAIN: ${{ vars.API_DOMAIN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Validate connection settings and prepare SSH identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$DEPLOY_HOST" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]] || { echo 'Set DEPLOY_HOST'; exit 1; }
+          [[ "$DEPLOY_USER" =~ ^[a-z_][a-z0-9_-]*$ ]] || { echo 'Set DEPLOY_USER'; exit 1; }
+          [[ "$DOCKERHUB_USERNAME" =~ ^[a-z0-9][a-z0-9_-]*$ ]] || { echo 'Set DOCKERHUB_USERNAME'; exit 1; }
+          [[ -n "$DEPLOY_SSH_KEY" && -n "$DEPLOY_KNOWN_HOSTS" ]] || { echo 'Set the SSH key and verified known_hosts entry'; exit 1; }
+          python - <<'PYCODE'
+          import os
+          from tools.deploy import public_hostname
+          app, api = os.environ['APP_DOMAIN'], os.environ['API_DOMAIN']
+          if not public_hostname(app) or not public_hostname(api) or app == api:
+              raise SystemExit('Set distinct APP_DOMAIN and API_DOMAIN environment variables')
+          PYCODE
+          umask 077
+          mkdir -p "$RUNNER_TEMP/byteme-ssh"
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$RUNNER_TEMP/byteme-ssh/key"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$RUNNER_TEMP/byteme-ssh/known_hosts"
+          ssh-keygen -y -P '' -f "$RUNNER_TEMP/byteme-ssh/key" > /dev/null
+
+      - name: Deploy the tested commit over verified SSH
+        shell: bash
+        run: |
+          set -euo pipefail
+          ssh -T -i "$RUNNER_TEMP/byteme-ssh/key" \
+            -o BatchMode=yes -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$RUNNER_TEMP/byteme-ssh/known_hosts" \
+            -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ServerAliveCountMax=4 \
+            "$DEPLOY_USER@$DEPLOY_HOST" \
+            "bash -s -- '$RELEASE_SHA' '$DOCKERHUB_USERNAME'" < deployment/deploy_remote.sh
+
+      - name: Verify public website and API over trusted HTTPS
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --retry 5 --retry-all-errors \
+            --retry-delay 5 --connect-timeout 10 --max-time 30 \
+            "https://$APP_DOMAIN/" --output /dev/null
+          python tools/smoke_test.py --base-url "https://$API_DOMAIN" --timeout 20
+
+      - name: Remove temporary SSH identity
+        if: always()
+        shell: bash
+        run: rm -rf "$RUNNER_TEMP/byteme-ssh"

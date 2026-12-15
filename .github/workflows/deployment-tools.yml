@@ -1,8 +1,7 @@
 name: Deployment Tools
 
 on:
-  push:
-    branches: [main, master]
+  workflow_call:
   pull_request:
   workflow_dispatch:
 
@@ -23,9 +22,9 @@ jobs:
       - name: Install check tools
         run: python -m pip install black pylint coverage
       - name: Check formatting
-        run: black --check tools/deploy.py tools/tests/test_deploy.py integration/test_https.py
+        run: black --check tools/deploy.py tools/tests/test_deploy.py deployment/tests/ integration/test_https.py
       - name: Lint deployment command
-        run: pylint --persistent=no tools/deploy.py
+        run: pylint --persistent=no tools/deploy.py deployment/tests/test_remote_deploy.py
       - name: Validate API and web deployment wiring
         env:
           RECOMMENDER_IMAGE: example/byteme-recommender:config-check
@@ -54,6 +53,10 @@ jobs:
           assert all(port["host_ip"] == "127.0.0.1" for service in services.values() for port in service["ports"])
           print("Image-only deployment wiring is valid.")
           PY
+      - name: Check remote deployment script
+        run: bash -n deployment/deploy_remote.sh
+      - name: Test remote deployment guards
+        run: python -m unittest discover -s deployment/tests -v
       - name: Test deployment command without Docker or credentials
         run: |
           coverage run --source=tools.deploy -m unittest discover -s tools/tests -p test_deploy.py -v

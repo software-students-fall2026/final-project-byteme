@@ -1,0 +1,13 @@
+{
+	email {$ACME_EMAIL}
+}
+
+import /etc/caddy/routes.caddy
+
+{$APP_DOMAIN} {
+	import web_routes
+}
+
+{$API_DOMAIN} {
+	import api_routes
+}

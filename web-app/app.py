@@ -14,6 +14,7 @@ from api_client import (
     get_tags,
 )
 from auth import auth
+from my_list import my_list
 
 app = Flask(__name__)
 app.secret_key = os.getenv("SECRET_KEY") or secrets.token_hex(32)

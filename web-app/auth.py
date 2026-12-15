@@ -29,7 +29,8 @@ def users_collection():
 
 def show_form(mode, error=None, status=200):
     """Render the register or login form."""
-    return render_template("auth.html", mode=mode, error=error), status
+    template = "register.html" if mode == "register" else "auth.html"
+    return render_template(template, error=error), status
 
 
 def read_credentials():
@@ -58,6 +59,13 @@ def register():
         return show_form(
             "register",
             "Use 3-30 letters, numbers or underscores, and 8-128 password characters.",
+            400,
+        )
+
+    if password != request.form.get("confirm_password", ""):
+        return show_form(
+            "register",
+            "Passwords do not match.",
             400,
         )
 

@@ -30,9 +30,13 @@ def client():
         yield test_client
 
 
-def submit(client, path, username="tester", password=PASSWORD):
-    """Post a username and password to a form."""
-    return client.post(path, data={"username": username, "password": password})
+def submit(client, path, username="tester", password=PASSWORD, confirm=None):
+    """Post a username and password; confirmation matches unless given."""
+    confirm = password if confirm is None else confirm
+    return client.post(
+        path,
+        data={"username": username, "password": password, "confirm_password": confirm},
+    )
 
 
 def logged_in_user(client):
@@ -58,6 +62,22 @@ def test_register_stores_hash_and_logs_in(client, users):
 def test_register_rejects_invalid_input(client, users, username, password):
     assert submit(client, "/register", username, password).status_code == 400
     assert users.count_documents({}) == 0
+
+
+@pytest.mark.parametrize("confirm", ["different-password", ""])
+def test_register_rejects_mismatched_confirmation(client, users, confirm):
+    response = submit(client, "/register", confirm=confirm)
+    assert response.status_code == 400
+    assert b"Passwords do not match." in response.data
+    assert users.count_documents({}) == 0
+    assert logged_in_user(client) is None
+
+
+def test_register_page_has_confirm_field(client):
+    page = client.get("/register").data
+    assert b'name="confirm_password"' in page
+    assert b"Create Account" in page
+    assert b'name="confirm_password"' not in client.get("/login").data
 
 
 def test_register_duplicate_username(client, users):
@@ -112,3 +132,10 @@ def test_nav_shows_login_state(client):
     with client.session_transaction() as session:
         session["username"] = "tester"
     assert b"Hi, tester" in client.get("/login").data
+
+
+def test_stylesheet_is_served(client):
+    response = client.get("/static/style.css")
+    assert response.status_code == 200
+    assert b".auth-card" in response.data
+    response.close()

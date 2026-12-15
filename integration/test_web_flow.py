@@ -83,7 +83,9 @@ class WebTestCase(unittest.TestCase):
     def register_user(cls):
         """Register a new user for testing purposes."""
         username = "testuser_" + uuid.uuid4().hex[:12]
-        payload = urlencode({"username": username, "password": PASSWORD}).encode()
+        payload = urlencode(
+            {"username": username, "password": PASSWORD, "confirm_password": PASSWORD}
+        ).encode()
         request = Request(
             BASE_URL + "/register",
             data=payload,

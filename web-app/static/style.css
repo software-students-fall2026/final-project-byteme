@@ -1,0 +1,198 @@
+/* Shared styles for every page. */
+
+:root {
+    --green: #245943;
+    --green-dark: #1a4231;
+    --green-light: #e6efe9;
+    --text: #20312a;
+    --muted: #5b6b63;
+    --border: #d6dfd8;
+    --background: #f6f8f5;
+    --card: #ffffff;
+    --error: #a12020;
+    --error-light: #fbeaea;
+    --radius: 10px;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 24px 20px 48px;
+    color: var(--text);
+    background: var(--background);
+    line-height: 1.5;
+}
+
+/* Header: site name on the left, account links on the right. */
+.site-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-bottom: 16px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+}
+
+.site-header h1 {
+    margin: 0;
+    font-size: 1.5rem;
+}
+
+.site-header h1 a {
+    color: var(--green);
+    text-decoration: none;
+}
+
+.account-nav,
+.account-nav form {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+}
+
+.account-nav a {
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.account-nav a:hover {
+    text-decoration: underline;
+}
+
+/* Cards */
+section,
+article {
+    background: var(--card);
+    padding: 20px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin: 16px 0;
+}
+
+h2 {
+    margin-top: 0;
+}
+
+a {
+    color: var(--green);
+}
+
+/* Form controls */
+label {
+    display: block;
+    margin: 12px 0;
+}
+
+input,
+textarea,
+button {
+    font: inherit;
+    padding: 8px 10px;
+}
+
+input:not([type="checkbox"]),
+textarea {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: #fff;
+}
+
+input:focus,
+textarea:focus,
+button:focus-visible {
+    outline: 2px solid var(--green);
+    outline-offset: 1px;
+}
+
+textarea {
+    width: 100%;
+}
+
+button {
+    background: var(--green);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: var(--green-dark);
+}
+
+.button-secondary {
+    background: transparent;
+    color: var(--green);
+    border: 1px solid var(--green);
+    padding: 4px 10px;
+}
+
+.button-secondary:hover {
+    background: var(--green-light);
+}
+
+.error {
+    color: var(--error);
+}
+
+/* Login and sign-up pages */
+.auth-card {
+    max-width: 420px;
+    margin: 32px auto;
+    padding: 28px;
+}
+
+.auth-card h2 {
+    margin-bottom: 4px;
+}
+
+.auth-card .subtitle {
+    margin-top: 0;
+    color: var(--muted);
+}
+
+.auth-card label {
+    font-weight: 600;
+}
+
+.auth-card input {
+    display: block;
+    width: 100%;
+    margin-top: 6px;
+    font-weight: normal;
+}
+
+.auth-card .hint {
+    display: block;
+    margin-top: 4px;
+    font-size: 0.875rem;
+    font-weight: normal;
+    color: var(--muted);
+}
+
+.auth-card button[type="submit"] {
+    width: 100%;
+    margin-top: 8px;
+    padding: 10px;
+    font-weight: 600;
+}
+
+.auth-card .switch {
+    margin-bottom: 0;
+    text-align: center;
+}
+
+.alert {
+    padding: 10px 12px;
+    border-radius: 6px;
+    background: var(--error-light);
+    border: 1px solid #f0c8c8;
+}

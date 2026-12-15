@@ -4,9 +4,19 @@
 [![Recommender CI/CD](https://github.com/software-students-fall2026/final-project-byteme/actions/workflows/recommender.yml/badge.svg)](https://github.com/software-students-fall2026/final-project-byteme/actions/workflows/recommender.yml)
 [![Web App CI/CD](https://github.com/software-students-fall2026/final-project-byteme/actions/workflows/web-app.yml/badge.svg)](https://github.com/software-students-fall2026/final-project-byteme/actions/workflows/web-app.yml)
 [![Application Integration](https://github.com/software-students-fall2026/final-project-byteme/actions/workflows/integration.yml/badge.svg)](https://github.com/software-students-fall2026/final-project-byteme/actions/workflows/integration.yml)
+[![Production Deployment](https://github.com/software-students-fall2026/final-project-byteme/actions/workflows/production-deploy.yml/badge.svg)](https://github.com/software-students-fall2026/final-project-byteme/actions/workflows/production-deploy.yml)
 
 Find recipes using ingredients you already have, filter by cooking time, rating,
 and calories, and combine missing ingredients into a shopping list.
+
+## Live site and images
+
+- Web app: https://byteme-recipes.duckdns.org/
+- API: https://byteme-api.duckdns.org/ (documentation at `/docs`)
+- Docker Hub images:
+  - [byteme-importer](https://hub.docker.com/r/tracywang0904/byteme-importer)
+  - [byteme-recommender](https://hub.docker.com/r/tracywang0904/byteme-recommender)
+  - [byteme-web-app](https://hub.docker.com/r/tracywang0904/byteme-web-app)
 
 ## Components and current status
 
@@ -16,7 +26,7 @@ and calories, and combine missing ingredients into a shopping list.
 | MongoDB | Store recipe documents and search indexes | Local container or external Atlas cluster |
 | [Recommender](recommender/README.md) | Rank recipes and build shopping lists through a Python API | Implemented |
 | Web app | Ingredient input, results, recipe details, shopping list pages | Implemented |
-| DigitalOcean deployment | Run the API and web app online | Pending |
+| DigitalOcean deployment | Run the API and web app online | Live, with automatic deployment from `main` ([details](deployment/AUTOMATIC.md)) |
 
 
 The API documentation at `/docs` is available for development. See [HANDOFF.md](HANDOFF.md) for the API contract and remaining delivery checks.
@@ -74,8 +84,7 @@ The web app is a Flask site that calls the recommender API for recipes and store
 
 Use the standalone `docker-compose.production.yml` instead of the default file.
 It runs no local MongoDB and does not run the importer automatically. This is
-preparation for deployment; it does not create a DigitalOcean server or public
-website, configure HTTPS, or run the web app.
+a manual way to run against Atlas. The live site is already deployed on DigitalOcean (see above).
 
 1. Create an Atlas cluster and database user. Allow your computer's public IP
    in Atlas Network Access. Later, allow the deployment server's IP too.
@@ -205,19 +214,11 @@ They use disposable local data, need no cloud credentials, and publish no host
 ports. Container logs and snapshots are retained as workflow artifacts for
 troubleshooting. See the integration guide for matching local commands.
 
-## CI/CD and delivery remaining
+## CI/CD and deployment
 
-The importer, recommender, and web app workflows run Black, Pylint, coverage checks and Docker builds for pushes and pull requests to `main`/`master`. Image publishing runs on pushes, using `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` GitHub Secrets.The configured image names are `<DOCKERHUB_USERNAME>/byteme-importer:latest`, `<DOCKERHUB_USERNAME>/byteme-recommender:latest` and `<DOCKERHUB_USERNAME>/byteme-web-app:latest`.
+The importer, recommender, and web app workflows run Black, Pylint, coverage checks and Docker builds for pull requests to `main`/`master`. Images are published to Docker Hub using the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` GitHub Secrets.
 
-Still to complete before submission:
-
-- Verify successful workflow runs and published images; add actual Docker Hub links.
-- Provision DigitalOcean after agreeing on cost; configure HTTPS and service routing.
-- Add automated deployment after successful main-branch builds and store
-  deployment credentials in GitHub Secrets.
-- Add the live URL and verified teammate GitHub links.
-- Verify the full user flow and provide real configuration privately to course
-  admins through the required course channel.
+The **Production Deployment** workflow runs on every push to `main`. After the images are published and the integration and deployment-tool checks pass, it deploys the new images to the DigitalOcean server over SSH. See [deployment/AUTOMATIC.md](deployment/AUTOMATIC.md) for the setup. Real configuration values are not in this repository; they are provided privately to course admins.
 
 ## Deploy published web app and recommender images
 
@@ -225,8 +226,7 @@ The [deployment guide](deployment/README.md) describes the image-only Compose
 configuration and tested deployment command. Select both releases with `--image`
 and `--web-image`. It validates private settings, pulls both images before
 startup, connects the web app to the API internally, and waits for both health
-checks. Use its dry-run mode before changing containers. Hosting, public HTTPS,
-and automatic remote deployment still need setup.
+checks. Use its dry-run mode before changing containers. The automatic deployment runs this same command on the server.
 
 ## Optional production HTTPS routing
 

@@ -12,7 +12,7 @@
     
     {% if recipes %}
     <p>
-        <strong>Selected Recipes:</strong>
+        Selected Recipes:
             
         {% for recipe in recipes %}
         <a href="{{ url_for('recipe_detail', recipe_id=recipe['recipe_id']) }}">{{ recipe.name | title }}</a>{% if not loop.last %}, {% endif %}

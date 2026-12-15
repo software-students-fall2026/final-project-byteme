@@ -21,8 +21,8 @@ the web app at port 5000 by default. Use the optional [HTTPS layer](HTTPS.md) fo
 Combine only the files documented for that mode.
 
 The web app starts after API readiness succeeds and connects over the internal Compose
-network at `http://recommender:8000`. Database credentials are passed only to the
-recommender. The web app does not need them.
+network at `http://recommender:8000`. Both the recommender and web app receive database credentials; the web app stores
+user accounts in MongoDB and requires a persistent `SECRET_KEY`.
 
 1. Install Python 3.12+, Docker and a current Docker Compose v2 plugin with
    `up --wait` support. Run from a checkout containing the deployment files.
@@ -146,3 +146,8 @@ values and `ACME_EMAIL` in the private environment file. Both application images
 remain required. See [HTTPS.md](HTTPS.md) for DNS/firewall requirements, certificate
 persistence, dry runs, local TLS tests and public verification. The proxy health
 check does not certify that public certificates have been issued.
+
+## Automatic deployment
+
+See [AUTOMATIC.md](AUTOMATIC.md) for the Production Deployment workflow, dedicated
+SSH key, GitHub environment settings, release checks and recovery steps.

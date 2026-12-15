@@ -103,7 +103,10 @@
             Assume pantry staples are available.
         </label>
 
-        <button type="submit">Add to Shopping List</button>
+        <div class="button-row">
+            <button type="submit">Generate Shopping List</button>
+            <button type="submit" formaction="{{ url_for('my_list.add') }}">Save to My Shopping List</button>
+        </div>
     
     </form>
 

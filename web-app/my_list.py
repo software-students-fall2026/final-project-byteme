@@ -9,25 +9,24 @@ from api_client import RecommenderError, get_shopping_list
 my_list = Blueprint("my_list", __name__)
 
 MAX_RECIPES = 20
-DATABASE_ERROR = "Your shopping list is unavailable. Please try again."
+DATABASE_ERROR = "Your shopping list is temporarily unavailable. Please try again."
+
 
 def error_page(message, status):
     """Render the shared error page."""
     return render_template("error.html", error=message), status
 
 
-def saved_ids(username):
+def saved_ids():
     """Return the recipe IDs saved on the user's account."""
-    user = auth.users_collection().find_one(
-        {"username": username}, {"saved_recipe_ids": 1}
-    )
-    return user.get("saved_recipe_ids", []) if user else []
+    user = auth.users_collection().find_one({"username": session["username"]})
+    return (user or {}).get("saved_recipe_ids", [])
 
 
-def save_ids(username, recipe_ids):
+def save_ids(recipe_ids):
     """Replace the user's saved recipe IDs."""
     auth.users_collection().update_one(
-        {"username": username}, {"$set": {"saved_recipe_ids": recipe_ids}}
+        {"username": session["username"]}, {"$set": {"saved_recipe_ids": recipe_ids}}
     )
 
 

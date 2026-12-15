@@ -43,7 +43,7 @@
     {% if not items %}
 
     <p>
-        You already have all the required ingredients!
+        You have no ingredients to buy!
     </p>
 
     {% else %}
@@ -73,10 +73,10 @@
     </article>
 
     {% endfor %}
-
     {% endif %}
 
 </section>
+{% endif %}
 
 <a href="{{ url_for('index') }}">
     Find more recipes

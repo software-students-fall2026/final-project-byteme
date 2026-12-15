@@ -196,3 +196,45 @@ button:hover {
     background: var(--error-light);
     border: 1px solid #f0c8c8;
 }
+
+/* Buttons same size */
+.button-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 12px;
+}
+
+.button-row button {
+    padding: 8px 16px;
+    border: 1px solid var(--green);
+}
+
+/* Saved recipes on My Shopping List */
+.saved-recipes {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 16px;
+}
+
+.saved-recipes li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.saved-recipes li:last-child {
+    border-bottom: none;
+}
+
+.inline-form {
+    display: inline;
+    margin: 0;
+}
+
+.nav-divider {
+    color: var(--border);
+}

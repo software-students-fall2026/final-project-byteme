@@ -16,11 +16,13 @@
             </a>
         </h1>
 
-        <nav>
+        <nav class="account-nav">
             {% if session.get('username') %}
+            <a href="{{ url_for('my_list.show') }}">My Shopping List</a>
+            <span class="nav-divider" aria-hidden="true">|</span>
+            <span>Hi, {{ session['username'] }}</span>
             <form action="{{ url_for('auth.logout') }}" method="post">
-                Hi, {{ session['username'] }}
-                <button type="submit">Log out</button>
+                <button type="submit" class="button-secondary">Log out</button>
             </form>
             {% else %}
             <a href="{{ url_for('auth.login') }}">Log in</a> |

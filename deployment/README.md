@@ -1,10 +1,26 @@
 # Deploy web app and recommender releases
 
 `tools/deploy.py` runs selected, published web app and recommender images on the
-current Docker host. It is intended for the eventual DigitalOcean server or a
-local test host. It does not provision cloud resources, connect over SSH, or
-import recipes. Optional public HTTPS is configured through [HTTPS.md](HTTPS.md)
-once the server and DNS are ready. Its unit tests need no cloud credentials.
+current Docker host. The live DigitalOcean deployment uses it through the
+[automatic SSH workflow](AUTOMATIC.md); it can also run on a local test host.
+The command itself does not provision cloud resources, connect over SSH or
+import recipes. Public HTTPS is configured through [HTTPS.md](HTTPS.md).
+Its unit tests need no cloud credentials.
+
+## Live deployment
+
+- Website: [byteme-recipes.duckdns.org](https://byteme-recipes.duckdns.org/)
+- API docs: [byteme-api.duckdns.org/docs](https://byteme-api.duckdns.org/docs)
+- Host: Ubuntu DigitalOcean Droplet; checkout `/opt/final-project-byteme`.
+- Services: Flask web app, FastAPI recommender and Caddy; data stays in MongoDB Atlas.
+- Private configuration: `/opt/final-project-byteme/.env.deploy`.
+- Verification: the [production run for `b0bf7a1`](https://github.com/software-students-fall2026/final-project-byteme/actions/runs/49670879032)
+  was verified successful on 2026-12-16; read-only public website/readiness
+  checks also returned 200.
+
+Normal updates go through a reviewed PR to `main`, followed by automatic build,
+test and deployment. The commands below are for setup, inspection or recovery;
+coordinate manual server updates so they do not overlap an active workflow.
 
 ## Configuration files
 
@@ -122,7 +138,7 @@ web versions and the same project/configuration. This is an explicit operator ac
 not automatic rollback. Validate the API with the smoke-test tool and check the web
 ingredient input, recommendation results, recipe details and shopping list pages.
 
-## Tests and remaining work
+## Tests and delivery checks
 
 ```sh
 python3 -m unittest discover -s tools/tests -p test_deploy.py -v
@@ -134,10 +150,11 @@ offline mode, missing settings, failed pulls/startups, timeouts, exit codes and 
 redaction. The Deployment Tools workflow checks formatting, lint and at least 80%
 coverage.
 
-Still required for online delivery: agree on hosting cost, provision the server,
-configure Atlas access, activate HTTPS, publish the release images, run the command on that
-host, wire it into automatic deployment, and verify the full user flow. This PR does not
-carry out those external actions.
+The server, Atlas access, published app images, public HTTPS and automatic
+remote deployment have been verified. Remaining delivery work is tracked in
+[HANDOFF.md](../HANDOFF.md): saved-list integration coverage and final browser
+checks, dataset scope, private course-admin configuration delivery, and hosting
+ownership/shutdown arrangements.
 
 ## Optional production HTTPS
 

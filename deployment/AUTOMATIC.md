@@ -10,6 +10,15 @@ The reusable image workflows publish on pushes and manual production runs. Their
 former push triggers are owned by Production Deployment to avoid duplicate image
 builds. Importer publishing remains independent; deployment does not import data.
 
+## Verified deployment
+
+The workflow is merged and enabled. The [production run for `b0bf7a1`](https://github.com/software-students-fall2026/final-project-byteme/actions/runs/49670879032)
+was verified successful on 2026-12-16, including remote deployment and public
+HTTPS/API checks.
+The website is [byteme-recipes.duckdns.org](https://byteme-recipes.duckdns.org/).
+Use the setup below when configuring a replacement server or rotating access;
+normal application changes only need a reviewed merge to `main`.
+
 ## One-time setup
 
 The server must already have Git, Python 3, Docker/Compose, Bash and `flock`
@@ -63,10 +72,10 @@ the server must already have Docker Hub read access through `docker login`.
    API_DOMAIN=byteme-api.duckdns.org
    ```
 
-7. Commit/push this change in its own PR. After review and merge, watch
-   Actions → Production Deployment. You can retry a failed run or select
-   Run workflow with branch **main**. No remote deployment happens until this
-   workflow is merged and the above credentials are configured.
+7. Watch Actions → Production Deployment after a merge to `main`. You can retry
+   a failed run or select Run workflow with branch **main**. Confirm that the
+   deploy job passes, then check the live user flow. The workflow is already
+   merged; future setup changes must be in place before the next deployment.
 
 ## Behavior and recovery
 
@@ -104,5 +113,7 @@ python3 -m unittest discover -s deployment/tests -v
 
 The tests exercise invalid input, missing settings, dirty server files, stale
 releases, failed fetch/checkout/deployment, proxy failure redaction and successful
-command ordering. Git/Docker/Python/locking are mocked; a live Actions run is
-still required to verify environment access and server permissions.
+command ordering. Git/Docker/Python/locking are mocked, so those local tests do
+not prove server permissions or SSH access. The successful production run linked
+above supplies separate live verification; repeat it after credential or host
+changes.

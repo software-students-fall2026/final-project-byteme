@@ -1,6 +1,11 @@
 # Production routing and HTTPS
 
-HTTPS is an opt-in layer on the existing two-service image deployment. Caddy
+The live site uses HTTPS at [byteme-recipes.duckdns.org](https://byteme-recipes.duckdns.org/)
+and the API at [byteme-api.duckdns.org](https://byteme-api.duckdns.org/ready).
+Public website and API readiness checks passed with normal certificate validation
+on 2026-12-16; automatic deployment also checks both public services.
+
+HTTPS is enabled with `--https` on the two-service image deployment. Caddy
 terminates TLS and routes the web and API hostnames to their containers:
 
 | Public URL | Internal upstream |
@@ -77,16 +82,17 @@ claiming the certificate is ready.
 After DNS resolves to the server, verify these with normal certificate validation:
 
 ```sh
-curl --fail --head http://recipes.your-domain.org/
-curl --fail https://recipes.your-domain.org/health
-curl --fail https://api.recipes.your-domain.org/ready
-python3 tools/smoke_test.py --base-url https://api.recipes.your-domain.org
+curl --fail --head http://byteme-recipes.duckdns.org/
+curl --fail https://byteme-recipes.duckdns.org/health
+curl --fail https://byteme-api.duckdns.org/ready
+python3 tools/smoke_test.py --base-url https://byteme-api.duckdns.org
 ```
 
 The HTTP request should redirect to HTTPS. Then open the web app and verify the
 ingredient input, results, recipe details, and shopping list. Do not disable TLS
-verification to hide a certificate problem. Public verification requires a real
-server and domain and has not been completed by these local checks.
+verification to hide a certificate problem. These public checks exercise the
+actual server and certificates; the isolated TLS tests below exercise a private
+test CA and are a separate verification layer.
 
 ## Persistence, inspection and recovery
 
@@ -104,10 +110,13 @@ docker compose --env-file .env.deploy -p byteme-production -f docker-compose.dep
 docker compose --env-file .env.deploy -p byteme-production -f docker-compose.deploy.yml -f docker-compose.https.yml logs reverse-proxy
 ```
 
-If proxy configuration files change without an image or environment change,
-reload them explicitly with the same Compose options followed by
-`exec -T reverse-proxy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile`,
-or restart that service. Bind-mount changes alone do not trigger a Compose recreate.
+The automatic deployment script recreates the proxy after the apps are healthy
+so Git replacements of bind-mounted files are picked up. For manual recovery
+when proxy files were replaced by Git, use the same Compose options followed by
+`up -d --no-deps --force-recreate --wait reverse-proxy`. If files were edited in
+place, a Caddy reload can apply them without a recreate. Bind-mount changes alone
+do not trigger a Compose recreate, and restarting a container does not guarantee
+that a replaced file's new inode is mounted. Preserve the certificate volumes.
 
 Certificate errors usually require checking DNS, IPv6 records, firewall access,
 port conflicts, or CA rate limits. Review logs locally before sharing them.
@@ -134,4 +143,6 @@ certificate files are removed afterward.
 
 Both test groups run in the Deployment Tools workflow. These checks validate the
 proxy layer; the backend integration workflow and real user-flow checks remain
-separate. No DigitalOcean provisioning or automatic remote deployment is added.
+separate. DigitalOcean was provisioned manually; the
+[automatic deployment workflow](AUTOMATIC.md) now runs these checks before
+updating the server and verifying public HTTPS.

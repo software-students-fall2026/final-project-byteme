@@ -11,12 +11,24 @@ and calories, and combine missing ingredients into a shopping list.
 
 ## Live site and images
 
-- Web app: https://byteme-recipes.duckdns.org/
-- API: https://byteme-api.duckdns.org/ (documentation at `/docs`)
+- [Web app](https://byteme-recipes.duckdns.org/)
+- [API documentation](https://byteme-api.duckdns.org/docs)
+- [API readiness](https://byteme-api.duckdns.org/ready)
 - Docker Hub images:
   - [byteme-importer](https://hub.docker.com/r/tracywang0904/byteme-importer)
   - [byteme-recommender](https://hub.docker.com/r/tracywang0904/byteme-recommender)
   - [byteme-web-app](https://hub.docker.com/r/tracywang0904/byteme-web-app)
+
+The live site runs on an Ubuntu DigitalOcean Droplet. Caddy provides HTTPS and
+routes requests to the Flask web app and FastAPI recommender containers. Both
+apps use MongoDB Atlas; the web app calls the recommender over the private Docker
+network. DuckDNS supplies the two public hostnames. The initial Atlas import
+loaded the 30 bundled sample recipes.
+
+Deployment was verified on **2026-12-16**: the website and API readiness returned
+HTTP 200, and the [production run for `b0bf7a1`](https://github.com/software-students-fall2026/final-project-byteme/actions/runs/49670879032)
+passed, including image builds, integration tests and deployment. This is a
+verification record; use the workflow badges for subsequent run status.
 
 ## Components and current status
 
@@ -25,7 +37,7 @@ and calories, and combine missing ingredients into a shopping list.
 | [Importer](importer/README.md) | Clean CSV data, calculate ratings, load recipes and nutrition | Implemented |
 | MongoDB | Store recipe documents and search indexes | Local container or external Atlas cluster |
 | [Recommender](recommender/README.md) | Rank recipes and build shopping lists through a Python API | Implemented |
-| Web app | Ingredient input, results, recipe details, shopping list pages | Implemented |
+| Web app | Ingredient input, results, recipe details, login and saved shopping lists | Implemented |
 | DigitalOcean deployment | Run the API and web app online | Live, with automatic deployment from `main` ([details](deployment/AUTOMATIC.md)) |
 
 
@@ -74,6 +86,12 @@ The web app is a Flask site that calls the recommender API for recipes and store
 - **View recipe details**: ingredients, steps, nutrition, and tags.
 - **Make a shopping list**: select recipes from the results, or use **Add to Shopping List** on a recipe page. The list combines missing ingredients, can skip ones you already own or common pantry staples, and links back to each selected recipe.
 - **Sign up or log in**: an account is required to make a shopping list.
+- **Save recipes to My List**: signed-in users can keep up to 20 distinct recipes
+  at `/my-list`, remove individual recipes, or clear the list. Recipe IDs are
+  stored on the user's MongoDB account, so the selection remains after logging
+  out and back in. Missing ingredients are recalculated with pantry staples
+  assumed owned; the saved list does not retain a custom list of ingredients
+  already owned.
 
 ### Run It
 
@@ -84,7 +102,9 @@ The web app is a Flask site that calls the recommender API for recipes and store
 
 Use the standalone `docker-compose.production.yml` instead of the default file.
 It runs no local MongoDB and does not run the importer automatically. This is
-a manual way to run against Atlas. The live site is already deployed on DigitalOcean (see above).
+a manual way to build the importer and API against Atlas; it does not start the
+web app or public HTTPS proxy. For the deployed full stack, use
+[the image deployment guide](deployment/README.md) and `.env.deploy` instead.
 
 1. Create an Atlas cluster and database user. Allow your computer's public IP
    in Atlas Network Access. Later, allow the deployment server's IP too.
@@ -137,7 +157,26 @@ contain placeholders only.
 | `DATA_DIR` | `/data` inside Compose importer | Container path to CSV files |
 | `API_PORT` | `8000` in Atlas Compose | Localhost port for the Atlas-backed API |
 | `RECOMMENDER_URL` | `http://recommender:8000` in Compose | Address the web app uses to reach the API |
-| `SECRET_KEY` | Development value in local Compose; required for deployment | Signs web app login sessions. Generate with `python3 -c "import secrets; print(secrets.token_hex(32))"` |
+| `SECRET_KEY` | Development value in local Compose; required for deployment | Persistent random value of at least 32 characters that signs login sessions; keep private and preserve across releases |
+| `WEB_PORT` | `5000` in deployment Compose | Localhost port for the deployed web app; local development uses host port 5001 |
+| `APP_DOMAIN` | Required for HTTPS | `byteme-recipes.duckdns.org`, without a scheme or path |
+| `API_DOMAIN` | Required for HTTPS | `byteme-api.duckdns.org`, without a scheme or path |
+| `ACME_EMAIL` | Required for HTTPS | Real certificate-account contact email, configured privately on the server |
+| `RECOMMENDER_IMAGE` | Set by `tools/deploy.py --image` | API image with an explicit release tag or digest |
+| `WEB_APP_IMAGE` | Set by `tools/deploy.py --web-image` | Web image with an explicit release tag or digest |
+
+Local development uses `.env`, manual Atlas builds use `.env.production`, and the
+live deployment uses `/opt/final-project-byteme/.env.deploy`. Do not overwrite an
+existing private file with an example. See [the automation guide](deployment/AUTOMATIC.md)
+for the separate GitHub environment secrets and variables. Generate a new session
+secret only when first configuring a server or intentionally rotating it:
+
+```sh
+python3 -c "import secrets; print(secrets.token_hex(32))"
+```
+
+Keep the output private and save it as `SECRET_KEY` in the server environment
+file. Changing it invalidates existing login sessions.
 
 ## Import the full dataset
 
@@ -218,7 +257,25 @@ troubleshooting. See the integration guide for matching local commands.
 
 The importer, recommender, and web app workflows run Black, Pylint, coverage checks and Docker builds for pull requests to `main`/`master`. Images are published to Docker Hub using the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` GitHub Secrets.
 
-The **Production Deployment** workflow runs on every push to `main`. After the images are published and the integration and deployment-tool checks pass, it deploys the new images to the DigitalOcean server over SSH. See [deployment/AUTOMATIC.md](deployment/AUTOMATIC.md) for the setup. Real configuration values are not in this repository; they are provided privately to course admins.
+The **Production Deployment** workflow runs on pushes to `main`/`master` and
+supports manual runs. Only `main` deploys to production. After both image builds,
+application integration and deployment-tool checks pass, it updates the server
+over verified SSH using full commit-SHA image tags, waits for service health,
+and checks the public website and all five API smoke checks over HTTPS.
+
+For normal changes, create a branch, open a PR, and merge after review and passing
+checks. Then watch [Production Deployment](https://github.com/software-students-fall2026/final-project-byteme/actions/workflows/production-deploy.yml).
+A separate manual redeploy is normally unnecessary. The importer workflow runs
+independently, and deployments do not import or reset database data. New server
+environment variables or database migrations require coordinated setup before
+the affected code is deployed.
+
+GitHub's `production` environment stores the SSH connection secrets and public
+hostname variables. Atlas credentials and the persistent session secret remain
+in the server's private `.env.deploy`. See [deployment/AUTOMATIC.md](deployment/AUTOMATIC.md)
+for setup, failure handling and manual recovery. The real configuration must be
+sent privately through the course's approved channel; confirm receipt with the
+team rather than treating this README as proof of submission.
 
 ## Deploy published web app and recommender images
 
@@ -233,5 +290,18 @@ checks. Use its dry-run mode before changing containers. The automatic deploymen
 The [HTTPS guide](deployment/HTTPS.md) configures Caddy in front of the web app
 and API with separate hostnames. Enable it with `tools/deploy.py --https` after
 setting up a server, DNS and the required environment variables. The included
-TLS tests use an isolated private CA; real public HTTPS must still be verified
-on the deployment host.
+TLS tests use an isolated private CA. The live deployment has also passed public
+HTTPS checks with normal certificate validation; repeat those checks after DNS,
+proxy or server changes.
+
+## Final handoff and maintenance
+
+See [HANDOFF.md](HANDOFF.md) for verification results and outstanding delivery checks.
+Before submission, confirm whether the full dataset is required beyond the 30
+sample recipes, test saved lists across logout/login and separate accounts on
+the public site, and confirm private configuration delivery to the course admins.
+
+Keep the DigitalOcean server, Atlas database, DuckDNS records and GitHub Secrets
+available through the required grading period. The team must agree on account
+ownership, the hosting budget and the shutdown date. Server/container deployment
+does not itself manage the cloud account's billing or delete its resources.
